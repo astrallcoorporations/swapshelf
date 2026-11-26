@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SwapShelf</title>
+<meta name="description" content="Buy and sell graded used textbooks, lab coats and calculators inside your school, 40–50% below retail, with campus pickup in week one.">
+<meta name="theme-color" content="#F2F4EE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D1526" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="SwapShelf">
+<meta property="og:description" content="Last year's books, this year's savings. A school-only marketplace for graded used books and gear.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#app">Skip to content</a>
+<header class="top"><div class="wrap bar">
+  <a class="logo" href="#browse" aria-label="SwapShelf home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="5" width="7" height="22" rx="1.5" fill="currentColor"/><rect x="12" y="9" width="7" height="18" rx="1.5" fill="var(--mark)" stroke="currentColor" stroke-width="2"/><rect x="21" y="4" width="8" height="23" rx="1.5" fill="currentColor" transform="rotate(8 25 15)"/></svg>
+    SwapShelf
+  </a>
+  <nav class="main" id="nav" aria-label="Main"></nav>
+  <div class="bar-r" id="who"></div>
+</div></header>
+
+<main class="wrap" id="app" tabindex="-1"></main>
+
+<footer class="wrap">
+  <span>SwapShelf, a student venture by team Ironclad. Built for The Business Grand Prix 2026–27.</span>
+  <span id="foot-mode"></span>
+</footer>
+<div id="toasts" aria-live="polite" role="status"></div>
+<noscript><p style="padding:24px;font-family:sans-serif">SwapShelf needs JavaScript to show the shelf.</p></noscript>
+<script src="app.js"></script>
+</body>
+</html>
