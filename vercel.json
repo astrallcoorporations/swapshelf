@@ -10,7 +10,15 @@
       ]
     },
     {
-      "source": "/(styles.css|js/(.*)|favicon.svg)",
+      "source": "/js/:file*",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=300, must-revalidate" }]
+    },
+    {
+      "source": "/styles.css",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=300, must-revalidate" }]
+    },
+    {
+      "source": "/favicon.svg",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=300, must-revalidate" }]
     }
   ]
