@@ -256,3 +256,53 @@ footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);display
 /* Dark theme: the highlighter becomes a full block with dark text so the marked words stay readable. */
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .mark{background:var(--mark);color:var(--mark-ink);padding-inline:.18em;border-radius:6px}}
 :root[data-theme="dark"] .mark{background:var(--mark);color:var(--mark-ink);padding-inline:.18em;border-radius:6px}
+
+/* ---- v3: tiers, statuses, photos, console ---- */
+.foot-links{display:flex;gap:16px;flex-wrap:wrap}
+.pill.feat{background:var(--ink);color:var(--bg);border-color:var(--ink);margin-left:6px}
+.pill.gear{color:var(--good)}
+.pill.st-live,.pill.st-confirmed,.pill.st-paid{color:var(--good)}
+.pill.st-requested,.pill.st-review,.pill.st-handed{color:var(--warn)}
+.pill.st-rejected,.pill.st-refunded{color:var(--bad)}
+.badge{display:flex;gap:0;align-items:center}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pslot{position:relative;display:grid;place-items:center;aspect-ratio:1;border:1.5px dashed var(--line);border-radius:var(--r);cursor:pointer;overflow:hidden;background:var(--surface);transition:border-color var(--fast)}
+.pslot:hover,.pslot:focus-within{border-color:var(--ink)}
+.pslot.has{border-style:solid}
+.pslot img{width:100%;height:100%;object-fit:cover}
+.pplus{font-weight:700;color:var(--muted)}
+.plabel{position:absolute;left:0;right:0;bottom:0;padding:5px 6px;font-size:12px;font-weight:500;background:color-mix(in srgb,var(--surface) 88%,transparent);text-align:center}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:500;cursor:pointer}
+.check input{width:20px;height:20px;margin-top:2px;flex:none}
+.check .hint{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.radios{border:0;padding:0;margin:0;display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.radios legend{font-weight:500;margin-bottom:8px;padding:0}
+.radios label{display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+.radios input{width:20px;height:20px}
+.fee-table th{text-align:left;font-weight:700;padding:8px 12px 8px 0;border-bottom:2px solid var(--ink)}
+.fee-table td{padding-right:12px;vertical-align:top}
+
+/* console */
+.ctabs{display:flex;gap:4px;overflow-x:auto;margin-bottom:22px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.ctabs a{padding:10px 14px;text-decoration:none;font-weight:500;color:var(--muted);white-space:nowrap;display:inline-flex;gap:6px;align-items:center;border-bottom:3px solid transparent;margin-bottom:-1px}
+.ctabs a:hover{color:var(--ink)}
+.ctabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--mark)}
+.data{width:100%;border-collapse:collapse;font-size:14px}
+.data th{text-align:left;font-weight:700;padding:8px 12px;border-bottom:2px solid var(--ink);white-space:nowrap}
+.data td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.data .r{text-align:right;font-variant-numeric:tabular-nums}
+.data .nowrap{white-space:nowrap}
+.data .inline{white-space:normal;text-align:left;min-width:280px;margin-top:10px}
+.empty-line{padding:14px 0}
+.todo{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:8px}
+.todo a{display:block;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);text-decoration:none}
+.todo a:hover{border-color:var(--ink)}
+.todo b{font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden;margin-top:18px}
+.bar-fill{height:100%;background:var(--good);border-radius:5px;transition:width var(--base) var(--ease)}
+.row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:12px}
+.cell{min-height:36px;padding:6px 10px}
+.inline-form{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:14px}
+.tw{overflow-x:auto}
