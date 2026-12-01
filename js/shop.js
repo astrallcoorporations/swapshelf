@@ -226,7 +226,32 @@ function verifyBanner(){
   if(m.verified==='rejected') return `<p class="notice"><b>We couldn't verify this account.</b> Update your school email or admission ID on your profile, or ask the SwapShelf team at the booth.</p>`;
   return '';
 }
+let authMode='up';
+function profileFields(u){
+  const v=u||{};
+  return `<label class="f">First name<input id="rp-name" type="text" value="${esc(v.name||'')}" autocomplete="given-name"><span class="err" id="e-rp-name"></span></label>
+    <div class="row2"><label class="f">I am a<select id="rp-role" style="width:100%"><option value="student"${v.role==='student'?' selected':''}>Student</option><option value="parent"${v.role==='parent'?' selected':''}>Parent</option></select></label>
+    <label class="f">Grade<select id="rp-cls" style="width:100%">${GR.map(c=>`<option${c===(v.cls||'Grade 10')?' selected':''}>${c}</option>`).join('')}</select></label></div>
+    <label class="f">School<select id="rp-school" style="width:100%">${SS.settings().schools.map(s=>`<option${s===(v.school||school())?' selected':''}>${esc(s)}</option>`).join('')}</select></label>
+    <label class="f">Admission ID<input id="rp-id" type="text" value="${esc(v.idValue||'')}" placeholder="Your admission number"><span class="hint">The SwapShelf team checks this against the school. Signing in with a school Google account can verify you automatically.</span><span class="err" id="e-rp-id"></span></label>
+    <label class="f">UPI ID for payouts <span class="hint">Needed to sell. You can add it later.</span><input id="rp-upi" type="text" value="${esc(v.upi||'')}" placeholder="name@bank" autocomplete="off"></label>`;
+}
+function remoteSignin(){
+  if(SS.session&&!me()) return `<section class="cols" style="padding-block:40px"><form class="panel" id="rprofile" novalidate><h1 style="font-size:32px">Finish your profile</h1><p class="muted">Signed in as ${esc(SS.session.user.email||'')}. Buyers and sellers only see your first name and grade.</p>${profileFields()}<button class="btn" type="submit" id="rp-go">Save profile</button></form>
+   <div class="panel"><h3 style="font-size:22px">What happens next</h3><ol class="steps"><li><div><b>We verify you</b><p class="muted">Your school Google account verifies instantly. Otherwise the team checks your admission ID, usually at the booth.</p></div></li><li><div><b>Browse, reserve and sell</b><p class="muted">Listing and reserving open once you're verified.</p></div></li></ol></div></section>`;
+  if(SS.session) return `<section style="padding-block:40px"><div class="empty"><h3>You're signed in</h3><p class="muted">${esc(me().name)}, ${esc(me().cls)} at ${esc(me().school)}.</p><div class="cta" style="margin:0"><a class="btn" href="#sell">Start selling</a><a class="btn ghost" href="#browse">Browse the shelf</a></div></div></section>`;
+  return `<section class="cols" style="padding-block:40px"><div class="panel"><h1 style="font-size:32px">${authMode==='up'?'Create your account':'Sign in'}</h1>
+   <button class="btn" data-act="google" type="button"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 01-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 009 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 013.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 000 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 009 0 9 9 0 00.96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>Continue with Google</button>
+   <p class="muted small">A school Google account lets us verify you instantly.</p>
+   <p class="or"><span>or with an email</span></p>
+   <form id="rauth" novalidate style="display:grid;gap:14px"><label class="f">Email<input id="ra-email" type="text" inputmode="email" autocomplete="email"><span class="err" id="e-ra-email"></span></label>
+   <label class="f">Password<input id="ra-pw" type="password" autocomplete="${authMode==='up'?'new-password':'current-password'}"><span class="err" id="e-ra-pw"></span></label>
+   <button class="btn ghost" type="submit" id="ra-go">${authMode==='up'?'Create account':'Sign in'}</button></form>
+   <p class="muted small">${authMode==='up'?'Already have an account?':'New here?'} <a href="#signin" data-act="auth-mode">${authMode==='up'?'Sign in':'Create an account'}</a></p></div>
+   <div class="panel"><h3 style="font-size:22px">How selling works</h3><ol class="steps"><li><div><b>Get verified</b><p class="muted">SwapShelf checks your school Google account or admission ID.</p></div></li><li><div><b>List with three photos</b><p class="muted">Pick a condition tier. The price lands 40–60% below retail.</p></div></li><li><div><b>Hand over at the booth</b><p class="muted">The buyer pays SwapShelf. After a 48-hour check you get your payout by UPI.</p></div></li></ol></div></section>`;
+}
 SS.views.signin=()=>{
+  if(SS.remote) return remoteSignin();
   const accts=[...D.accounts.values()];
   return `<section class="cols" style="padding-block:40px">
    <form class="panel" id="signup" novalidate>
@@ -248,7 +273,7 @@ SS.views.signin=()=>{
 };
 SS.views.profile=()=>{
   const u=me(); if(!u) return SS.views.signin();
-  const accts=[...D.accounts.values()].filter(a=>a.id!==u.id);
+  const accts=SS.remote?[]:[...D.accounts.values()].filter(a=>a.id!==u.id);
   return `<section style="padding-block:36px 0"><div class="sec-head"><h1>Your account</h1></div>${verifyBanner()}
   <div class="cols"><form class="panel" id="pform" novalidate>
    <label class="f">First name<input id="pf-name" type="text" value="${esc(u.name)}" autocomplete="given-name"><span class="err" id="e-pf-name"></span></label>
@@ -260,7 +285,7 @@ SS.views.profile=()=>{
   </form>
   <div class="panel"><h3 style="font-size:20px">Status</h3><p>${u.verified==='verified'?'Verified student or parent at '+esc(u.school)+'.':u.verified==='pending'?'Waiting for verification.':'Not verified.'}</p>
    ${accts.length?`<h3 style="font-size:20px">Other accounts on this device</h3><div class="list">${accts.map(a=>`<div class="lrow" style="grid-template-columns:minmax(0,1fr) auto"><div><h3>${esc(a.name)}</h3><p class="muted small">${esc(a.cls)}</p></div><div class="acts"><button class="btn ghost sm" data-act="switch" data-id="${a.id}">Switch</button></div></div>`).join('')}</div>`:''}
-   <a class="btn ghost" href="#signin">Add another account</a></div></div></section>`;
+   ${SS.remote?`<p class="muted small">Signed in as ${esc((SS.session&&SS.session.user.email)||'')}.</p>`:'<a class="btn ghost" href="#signin">Add another account</a>'}</div></div></section>`;
 };
 
 /* ---------- sell ---------- */
@@ -410,7 +435,7 @@ SS.views.how=()=>`<section style="padding-block:40px 0"><div class="sec-head"><h
 /* ---------- actions ---------- */
 const A=SS.acts, FM=SS.forms;
 function needAccount(){
-  if(!me()){ retHash=curHash(); SS.toast('Create an account first so the seller knows who you are.',{action:{label:'Create account',fn:()=>SS.go('signin')}}); return true }
+  if(!me()){ retHash=curHash(); SS.toast(SS.remote&&SS.session?'Finish your profile first so the seller knows who you are.':'Sign in first so the seller knows who you are.',{action:{label:SS.remote&&SS.session?'Finish profile':'Sign in',fn:()=>SS.go('signin')}}); return true }
   if(!SS.verifiedMe()){ SS.toast('Your account is waiting for verification. You can reserve once the SwapShelf team has checked your school email or ID.',{err:true}); return true }
   return false;
 }
@@ -473,7 +498,9 @@ A.clear=()=>{F={q:'',cat:'all',cond:'all',sort:'new'};SS.render()};
 A.shelf=()=>{$('#shelf').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
 A.gate=()=>{retHash=curHash()};
 A.switch=(t)=>{TAB='buying';SS.setUid(t.dataset.id);SS.toast('Switched account.');SS.go('me')};
-A.signout=()=>{SS.setUid(null);SS.toast('Signed out.');SS.go('browse')};
+A.signout=async()=>{if(SS.remote)await SS.auth.signOut();else SS.setUid(null);SS.toast('Signed out.');SS.go('browse');SS.render()};
+A.google=async()=>{await SS.auth.google()};
+A['auth-mode']=(t,e)=>{e.preventDefault();authMode=authMode==='up'?'in':'up';SS.render()};
 A['w-found']=async(t)=>{await SS.patch('wanted',t.dataset.id,{found:true});SS.toast('Marked as found.')};
 A['w-del']=async(t)=>{const prev=await SS.erase('wanted',t.dataset.id);SS.toast('Request removed.',{action:{label:'Undo',fn:()=>SS.write('wanted',prev.id,prev).catch(SS.fail)}})};
 A['w-have']=(t)=>{
@@ -525,6 +552,28 @@ FM.signup=async(f)=>{
   const to=retHash&&retHash!=='signin'?retHash:(a.verified==='verified'?'sell':'me');retHash=null;
   if(SS.curHash()===to)SS.render();else SS.go(to);
 };
+FM.rauth=async()=>{
+  const email=$('#ra-email').value.trim(), pw=$('#ra-pw').value; let bad=null;
+  if(!/^\S+@\S+\.\S+$/.test(email)){$('#e-ra-email').textContent='Enter a valid email address.';bad=$('#ra-email')}
+  if(pw.length<6){$('#e-ra-pw').textContent='Use at least 6 characters.';bad=bad||$('#ra-pw')}
+  if(bad){bad.focus();return}
+  const d=authMode==='up'?await SS.withBusy($('#ra-go'),{busy:'Creating…'},()=>SS.auth.signUp(email,pw)):await SS.withBusy($('#ra-go'),{busy:'Signing in…'},()=>SS.auth.signIn(email,pw));
+  if(authMode==='up'&&!(d&&d.session)){authMode='in';SS.toast('Check your email to confirm your address, then sign in.',{ms:7000});SS.render();return}
+  await SS.load();SS.render();
+};
+FM.rprofile=async()=>{
+  const name=$('#rp-name').value.trim(), idv=$('#rp-id').value.trim(); let bad=null;
+  if(name.length<2){$('#e-rp-name').textContent='Enter your first name.';bad=$('#rp-name')}
+  if(idv.length<3){$('#e-rp-id').textContent='Enter your admission ID so we can verify you.';bad=bad||$('#rp-id')}
+  if(bad){bad.focus();return}
+  const doc={name:name.split(' ')[0],role:$('#rp-role').value,school:$('#rp-school').value,cls:$('#rp-cls').value,idType:'admission ID',idValue:idv,upi:$('#rp-upi').value.trim(),created:Date.now()};
+  await SS.withBusy($('#rp-go'),{busy:'Saving…',done:'Saved'},()=>SS.write('accounts',SS.uid(),doc));
+  await SS.refreshMe(); SS.setSchool(doc.school);
+  const v=me()&&me().verified;
+  SS.toast(v==='verified'?`Welcome, ${doc.name}. You're verified.`:`Welcome, ${doc.name}. We'll verify your admission ID shortly.`);
+  const to=retHash&&retHash!=='signin'?retHash:(v==='verified'?'sell':'me');retHash=null;
+  if(SS.curHash()===to)SS.render();else SS.go(to);
+};
 FM.pform=async()=>{
   const u=me(), name=$('#pf-name').value.trim();
   if(name.length<2){$('#pf-name').setAttribute('aria-invalid','true');$('#e-pf-name').textContent='Enter your first name.';$('#pf-name').focus();return}
@@ -558,7 +607,7 @@ FM.sellform=async()=>{
   if(bad){bad.focus();return}
   const id='u'+rid(), reasons=bookCheck(v,m);
   const doc={title:v.title,cat:v.cat,subj:v.title.split(/[ ,]/)[0],hue:HUES[v.cat],cls:v.cls,cond:draft.cond,retail:v.retail,disc:v.disc,price:v.price,note:v.note||'',photos:draft.photos.slice(),sellerId:m.id,sellerName:m.name,sellerCls:m.cls,school:m.school,status:reasons.length?'review':'live',reviewReasons:reasons,featured:draft.featured?'requested':'',created:Date.now()};
-  await SS.withBusy($('#list-go'),{busy:'Listing…',done:'Listed'},async()=>{await sleep(400);if(!m.upi)await SS.patch('accounts',m.id,{upi});await SS.write('listings',id,doc)});
+  await SS.withBusy($('#list-go'),{busy:'Listing…',done:'Listed'},async()=>{await sleep(400);if(SS.remote)doc.photos=await Promise.all(doc.photos.map(SS.uploadPhoto));if(!m.upi)await SS.patch('accounts',m.id,{upi});await SS.write('listings',id,doc)});
   draft={cat:'book',cond:'hl',disc:null,photos:[null,null,null],title:'',cls:null,note:'',retail:'',featured:false,upi:''}; SS.render();
   document.querySelector('[data-row="'+id+'"]')?.classList.add('new-in');
   SS.toast(reasons.length?'Listed, but it needs a quick check by the SwapShelf team before it goes live.':`Listed. Buyers at ${m.school} can see it now.`,{action:{label:'View',fn:()=>SS.go('item-'+id)}});

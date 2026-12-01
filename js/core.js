@@ -16,6 +16,12 @@ const fdate=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',h
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 Object.assign(SS,{$,$$,sleep,esc,inr,rid,ago,fdate,store});
 
+/* ---------- backend: Supabase when configured, this browser otherwise ---------- */
+const CFG=window.SWAPSHELF_CONFIG||{};
+SS.remote=!!(CFG.supabaseUrl&&CFG.supabaseAnonKey&&window.supabase&&window.supabase.createClient);
+const sb=SS.sb=SS.remote?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}}):null;
+SS.session=null; SS.adminFlag=false; SS.loadError=null;
+
 /* ---------- business rules (from the Ironclad blueprint) ---------- */
 SS.RATES={commission:0.15,bundleFee:40,featured:99,inspectHours:48,minPhotos:3};
 SS.CATS={book:'Textbooks',guide:'Exam guides',note:'Notebooks',lab:'Lab coats',calc:'Calculators',stat:'Geometry and drawing'};
@@ -50,7 +56,9 @@ function defaults(){return {v:3,uid:null,theme:null,school:SCHOOL0,wish:[],
   settings:{schools:[SCHOOL0],domains:{},booklists:{},pinHash:null,sampleOn:true,
     model:{fixed:3000,varCost:15,aov:1010,handling:10,orders:[40,100,200]}},
   data:{accounts:[],listings:null,wanted:[],surveys:[]}}}
-let DB=store.get(KEY,null); if(!DB||DB.v!==3) DB=defaults();
+let DB=SS.remote?null:store.get(KEY,null); if(!DB||DB.v!==3) DB=defaults();
+const PREFS='swapshelf.prefs';
+if(SS.remote){const p=store.get(PREFS,{});DB.theme=p.theme||null;DB.wish=p.wish||[];DB.school=p.school||DB.school}
 SS.DB=DB;
 function mk(i,title,cat,subj,grade,cond,retail,disc){
   const d=disc||SS.TIERS[cond].disc[0];
@@ -75,12 +83,15 @@ SS.sampleStock=()=>[
   mk(15,'Board exam guide, Physics','guide','PHYSICS','Grade 12','an',650),
   mk(16,'Mathematics, Part 1','book','MATHS','Grade 12','hl',520)
 ];
-COLLS.forEach(c=>{const rows=DB.data[c]; if(rows) rows.forEach(x=>D[c].set(x.id,x))});
-if(DB.data.listings===null) SS.sampleStock().forEach(x=>D.listings.set(x.id,x));
-SS.persist=()=>{DB.data={};COLLS.forEach(c=>DB.data[c]=[...D[c].values()]);return store.set(KEY,DB)};
+if(!SS.remote){COLLS.forEach(c=>{const rows=DB.data[c]; if(rows) rows.forEach(x=>D[c].set(x.id,x))});
+if(DB.data.listings===null) SS.sampleStock().forEach(x=>D.listings.set(x.id,x))}
+SS.persist=()=>{
+  if(SS.remote) return store.set(PREFS,{theme:DB.theme,wish:DB.wish,school:DB.school});
+  DB.data={};COLLS.forEach(c=>DB.data[c]=[...D[c].values()]);return store.set(KEY,DB)};
 SS.persist();
 SS.settings=()=>DB.settings;
-SS.me=()=>D.accounts.get(DB.uid)||null;
+SS.uid=()=>SS.remote?(SS.session&&SS.session.user.id)||null:DB.uid;
+SS.me=()=>{const u=SS.uid();return u?D.accounts.get(u)||null:null};
 SS.setUid=id=>{DB.uid=id;SS.persist()};
 SS.listings=()=>[...D.listings.values()];
 SS.school=()=>{const s=DB.settings.schools; return s.includes(DB.school)?DB.school:s[0]};
@@ -89,14 +100,88 @@ SS.wish=()=>DB.wish||(DB.wish=[]);
 
 /* ---------- writes with rollback ---------- */
 SS.onData=()=>{};
+const friendly=e=>{
+  const m=String((e&&e.message)||'');
+  if(m==='Not allowed.') return new Error("You can't make that change.");
+  if(/row-level security|permission denied/i.test(m)) return new Error('You need a verified account to do that.');
+  if(/Failed to fetch|NetworkError|network/i.test(m)) return new Error('No connection. Check your internet and try again.');
+  return e instanceof Error?e:new Error(m||'Something went wrong. Try again.');
+};
 async function write(coll,id,doc){
-  const m=D[coll], prev=m.get(id); doc={...doc,id}; m.set(id,doc); SS.onData();
-  if(!SS.persist()){ prev?m.set(id,prev):m.delete(id); SS.onData(); throw new Error('This browser is out of storage. Remove a photo or export a backup from the team console.') }
+  const m=D[coll], prev=m.get(id), existed=!!prev; doc={...doc,id}; m.set(id,doc); SS.onData();
+  const undo=()=>{prev?m.set(id,prev):m.delete(id);SS.onData()};
+  if(SS.remote){
+    try{
+      const payload=JSON.parse(JSON.stringify(doc));
+      if(coll==='surveys'){const {error}=await sb.from('surveys').insert({id,data:payload});if(error)throw error}
+      else if(existed){const {data,error}=await sb.from(coll).update({data:payload}).eq('id',id).select('id');if(error)throw error;if(!data||!data.length)throw new Error('Not allowed.')}
+      else {const {error}=await sb.from(coll).insert({id,data:payload});if(error)throw error}
+    }catch(e){undo();throw friendly(e)}
+    return;
+  }
+  if(!SS.persist()){ undo(); throw new Error('This browser is out of storage. Remove a photo or export a backup from the team console.') }
 }
 SS.write=write;
 SS.patch=(coll,id,f)=>write(coll,id,{...D[coll].get(id),...f});
-SS.erase=async(coll,id)=>{const m=D[coll],prev=m.get(id);m.delete(id);SS.onData();SS.persist();return prev};
+SS.erase=async(coll,id)=>{
+  const m=D[coll],prev=m.get(id);m.delete(id);SS.onData();
+  if(SS.remote){try{const {data,error}=await sb.from(coll).delete().eq('id',id).select('id');if(error)throw error;if(!data||!data.length)throw new Error('Not allowed.')}catch(e){if(prev)m.set(id,prev);SS.onData();throw friendly(e)}}
+  else SS.persist();
+  return prev;
+};
 SS.resetData=()=>{store.set(KEY,null);try{localStorage.removeItem(KEY)}catch(e){}};
+
+/* ---------- loading from Supabase, auth, photos ---------- */
+const fill=(coll,rows)=>{const m=D[coll];m.clear();(rows||[]).forEach(r=>m.set(r.id,{...r.data,id:r.id}))};
+SS.load=async function(){
+  if(!SS.remote) return;
+  try{
+    const q=[sb.from('listings').select('id,data'),sb.from('wanted').select('id,data'),sb.from('settings').select('id,data')];
+    const uid=SS.uid();
+    if(uid) q.push(sb.from('admins').select('user_id').eq('user_id',uid),sb.from('accounts').select('id,data'));
+    const r=await Promise.all(q);
+    const bad=r.find(x=>x.error); if(bad) throw bad.error;
+    fill('listings',r[0].data); fill('wanted',r[1].data);
+    (r[2].data||[]).forEach(x=>{const st=DB.settings;if(x.id==='public'){if(x.data.schools&&x.data.schools.length)st.schools=x.data.schools;st.booklists=x.data.booklists||{}}if(x.id==='admin'){st.domains=x.data.domains||{};if(x.data.model)st.model=x.data.model}});
+    if(uid){SS.adminFlag=!!(r[3].data&&r[3].data.length);fill('accounts',r[4].data)}else{SS.adminFlag=false;D.accounts.clear()}
+    if(SS.adminFlag){const sv=await sb.from('surveys').select('id,data');if(!sv.error)fill('surveys',sv.data)}
+    SS.loadError=null;
+  }catch(e){SS.loadError=e;}
+  SS.onData();
+};
+SS.init=async function(){
+  if(!SS.remote) return;
+  const {data}=await sb.auth.getSession(); SS.session=data.session||null;
+  sb.auth.onAuthStateChange((ev,sess)=>{const had=SS.session&&SS.session.user.id;SS.session=sess||null;if((sess&&sess.user.id)!==had){SS.load().then(()=>SS.render&&SS.render())}});
+  await SS.load();
+  setInterval(()=>{if(!document.hidden&&!SS.OPEN)SS.load()},12000);
+};
+SS.auth={
+  signUp:async(email,password)=>{const {data,error}=await sb.auth.signUp({email,password});if(error)throw error;return data},
+  signIn:async(email,password)=>{const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;return data},
+  google:async()=>{const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error},
+  signOut:async()=>{await sb.auth.signOut();SS.session=null;D.accounts.clear();SS.adminFlag=false}
+};
+SS.claimAdmin=async code=>{const {data,error}=await sb.rpc('claim_admin',{code});if(error)throw error;if(data)await SS.load();return !!data};
+SS.grantAdmin=async id=>{const {error}=await sb.rpc('grant_admin',{target:id});if(error)throw error};
+SS.refreshMe=async()=>{const uid=SS.uid();if(!SS.remote||!uid)return;const {data}=await sb.from('accounts').select('id,data').eq('id',uid);if(data&&data[0])D.accounts.set(uid,{...data[0].data,id:uid});SS.onData()};
+SS.uploadPhoto=async dataUrl=>{
+  const blob=await (await fetch(dataUrl)).blob(), path=SS.uid()+'/'+rid()+'.jpg';
+  const {error}=await sb.storage.from('listing-photos').upload(path,blob,{contentType:'image/jpeg',upsert:false});
+  if(error) throw error;
+  return sb.storage.from('listing-photos').getPublicUrl(path).data.publicUrl;
+};
+let sTimer=null;
+SS.saveSettings=function(){
+  if(!SS.remote){SS.persist();return}
+  clearTimeout(sTimer);
+  sTimer=setTimeout(async()=>{
+    const st=DB.settings;
+    const a=await sb.from('settings').update({data:{schools:st.schools,booklists:st.booklists}}).eq('id','public');
+    const b=await sb.from('settings').update({data:{domains:st.domains,model:st.model}}).eq('id','admin');
+    if(a.error||b.error) SS.toast('Could not save settings. Check that you are signed in as an admin.',{err:true});
+  },500);
+};
 
 /* ---------- toasts and busy buttons ---------- */
 SS.toast=function(msg,o={}){
@@ -125,8 +210,8 @@ SS.withBusy=async function(btn,{busy,done},fn){
 /* ---------- accounts and the team console gate ---------- */
 const hash=s=>{let h=2166136261;const t='ss|'+s;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
 SS.hashPin=hash;
-SS.isAdmin=()=>{try{return sessionStorage.getItem('ss-admin')==='1'}catch(e){return false}};
-SS.setAdmin=on=>{try{on?sessionStorage.setItem('ss-admin','1'):sessionStorage.removeItem('ss-admin')}catch(e){}};
+SS.isAdmin=()=>{if(SS.remote)return SS.adminFlag;try{return sessionStorage.getItem('ss-admin')==='1'}catch(e){return false}};
+SS.setAdmin=on=>{if(SS.remote)return;try{on?sessionStorage.setItem('ss-admin','1'):sessionStorage.removeItem('ss-admin')}catch(e){}};
 SS.verifiedMe=()=>{const m=SS.me();return !!m&&m.verified==='verified'};
 SS.autoVerify=(school,email)=>{const d=(DB.settings.domains[school]||'').trim().toLowerCase().replace(/^@/,''); return !!d&&String(email).toLowerCase().endsWith('@'+d)};
 

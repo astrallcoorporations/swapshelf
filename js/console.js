@@ -41,6 +41,10 @@ function attention(){
 
 /* ---------- gate ---------- */
 function gate(){
+  if(SS.remote){
+    if(!SS.session) return `<section style="padding-block:40px"><div class="empty"><h1 style="font-size:30px">Team console</h1><p class="muted">Sign in with your team account first.</p><a class="btn" href="#signin">Sign in</a></div></section>`;
+    return `<section style="padding-block:40px"><form class="panel" id="claim" novalidate style="max-width:420px"><h1 style="font-size:30px">Team console</h1><p class="muted">This account isn't a team admin yet. Enter the team admin code to unlock the console.</p><label class="f">Admin code<input id="cl-code" type="password" autocomplete="off"><span class="err" id="e-cl-code"></span></label><button class="btn" type="submit" id="cl-go">Unlock console</button></form></section>`;
+  }
   const has=!!SS.settings().pinHash;
   return `<section style="padding-block:40px"><form class="panel" id="pin" novalidate style="max-width:420px"><h1 style="font-size:30px">Team console</h1>
    <p class="muted">${has?'Enter the team PIN to manage verification, pickups and payouts.':'Set a team PIN. You will use it to open this console on this device.'}</p>
@@ -55,7 +59,14 @@ FM.pin=async()=>{
   else { if(v.length<4){err.textContent='Use at least 4 characters.';$('#pin-in').focus();return} if(v!==$('#pin-in2').value){err.textContent='The two PINs do not match.';return} s.pinHash=SS.hashPin(v);SS.persist() }
   SS.setAdmin(true); SS.render(); SS.toast('Console unlocked.');
 };
-A['a-lock']=()=>{SS.setAdmin(false);SS.go('browse');SS.toast('Console locked.')};
+FM.claim=async()=>{
+  const v=$('#cl-code').value.trim(); if(!v){$('#e-cl-code').textContent='Enter the admin code.';return}
+  const ok=await SS.withBusy($('#cl-go'),{busy:'Checking…'},()=>SS.claimAdmin(v));
+  if(!ok){$('#e-cl-code').textContent='That code is not right, or it has been used up.';return}
+  SS.render();SS.toast('Console unlocked.');
+};
+A['a-lock']=()=>{if(SS.remote){SS.go('browse');return}SS.setAdmin(false);SS.go('browse');SS.toast('Console locked.')};
+A['a-make-admin']=async t=>{await SS.grantAdmin(t.dataset.id);SS.toast('Made an admin. They can open the console with their account.')};
 
 /* ---------- overview ---------- */
 function overview(){
@@ -80,7 +91,7 @@ function overview(){
 /* ---------- people ---------- */
 function people(){
   const P=[...D.accounts.values()].sort((a,b)=>(a.verified==='pending'?0:1)-(b.verified==='pending'?0:1)||b.created-a.created);
-  return tbl(['Name','Role','School and grade','School email or ID','UPI','Status',''],P.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.role)}</td><td>${esc(a.school)}, ${esc(a.cls)}</td><td>${esc(a.idValue)}</td><td>${esc(a.upi||'None')}</td><td>${esc(a.verified)}</td><td class="r nowrap">${a.verified!=='verified'?`<button class="btn sm" data-act="a-verify" data-id="${a.id}">Verify</button>`:''}${a.verified==='pending'?` <button class="btn danger sm" data-act="a-unverify" data-id="${a.id}">Reject</button>`:''}</td></tr>`),'Nobody has signed up yet.');
+  return tbl(['Name','Role','School and grade','School email or ID','UPI','Status',''],P.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.role)}</td><td>${esc(a.school)}, ${esc(a.cls)}</td><td>${esc(a.idValue)}</td><td>${esc(a.upi||'None')}</td><td>${esc(a.verified)}</td><td class="r nowrap">${a.verified!=='verified'?`<button class="btn sm" data-act="a-verify" data-id="${a.id}">Verify</button>`:''}${a.verified==='pending'?` <button class="btn danger sm" data-act="a-unverify" data-id="${a.id}">Reject</button>`:''}${SS.remote&&a.verified==='verified'?` <button class="btn ghost sm" data-act="a-make-admin" data-id="${a.id}">Make admin</button>`:''}</td></tr>`),'Nobody has signed up yet.');
 }
 A['a-verify']=async t=>{await SS.patch('accounts',t.dataset.id,{verified:'verified'});SS.toast('Verified.')};
 A['a-unverify']=async t=>{await SS.patch('accounts',t.dataset.id,{verified:'rejected'});SS.toast('Marked as not verified.')};
@@ -190,7 +201,7 @@ SS.inputs.push(e=>{
   const k=e.target.dataset&&e.target.dataset.model; if(!k)return;
   const m=savedModel(), v=Math.max(0,+e.target.value||0);
   if(k[0]==='o'&&k.length===2) m.orders[+k[1]]=v; else m[k]=v;
-  SS.persist(); const c=modelCalc(), el=$('#mcalc'); if(el) el.innerHTML=modelTable(c);
+  SS.saveSettings(); const c=modelCalc(), el=$('#mcalc'); if(el) el.innerHTML=modelTable(c);
 });
 
 /* ---------- setup ---------- */
@@ -208,24 +219,24 @@ function setup(){
   <div class="row2"><label class="f">School<select id="bl-school" style="width:100%">${S.schools.map(s=>`<option${s===sch?' selected':''}>${esc(s)}</option>`).join('')}</select></label><label class="f">Grade<select id="bl-grade" style="width:100%">${SS.GRADES.map(g=>`<option${g===blSel.grade?' selected':''}>${g}</option>`).join('')}</select></label></div>
   <label class="f" style="margin-top:12px">Titles<textarea id="bl-text" rows="6" placeholder="Concise Physics, Part 1">${esc(bl)}</textarea></label>
   <div class="cta"><button class="btn" data-act="a-bl-save">Save booklist</button></div>
-  <h2 class="sub-h">Stock and data</h2>
-  <div class="cta" style="margin-top:0">${hasSample?`<button class="btn ghost" data-act="a-sample-off">Remove sample stock</button>`:`<button class="btn ghost" data-act="a-sample-on">Load sample stock</button>`}<button class="btn ghost" data-act="a-export">Download backup</button><label class="btn ghost" style="cursor:pointer">Restore backup<input type="file" accept="application/json" class="sr" id="restore"></label></div>
-  <p class="muted small" style="margin-top:8px">Everything lives in this browser. Download a backup before clearing browser data or switching devices.</p>
+  <h2 class="sub-h">Stock${SS.remote?'':' and data'}</h2>
+  <div class="cta" style="margin-top:0">${hasSample?`<button class="btn ghost" data-act="a-sample-off">Remove sample stock</button>`:`<button class="btn ghost" data-act="a-sample-on">Load sample stock</button>`}${SS.remote?'':`<button class="btn ghost" data-act="a-export">Download backup</button><label class="btn ghost" style="cursor:pointer">Restore backup<input type="file" accept="application/json" class="sr" id="restore"></label>`}</div>
+  ${SS.remote?'<p class="muted small" style="margin-top:8px">Data is stored in your Supabase project. Back it up from the Supabase dashboard.</p>':`<p class="muted small" style="margin-top:8px">Everything lives in this browser. Download a backup before clearing browser data or switching devices.</p>
   <h2 class="sub-h">Console PIN</h2>
   <form class="inline-form" id="pinchange" novalidate><label class="f" style="flex:1">New PIN<input id="np" type="password" autocomplete="off" inputmode="numeric"></label><button class="btn ghost" type="submit">Change PIN</button></form>
   <h2 class="sub-h">Danger zone</h2>
-  <button class="btn danger" data-act="a-reset">Erase all data on this device</button>${cp('reset','all')}`;
+  <button class="btn danger" data-act="a-reset">Erase all data on this device</button>${cp('reset','all')}`}`;
 }
-A['a-school-del']=async t=>{const S=SS.settings(),s=t.dataset.school;S.schools=S.schools.filter(x=>x!==s);delete S.domains[s];SS.persist();SS.toast('School removed. Its listings stay in the data.');SS.paint()};
-A['a-bl-save']=t=>{const S=SS.settings(),sch=$('#bl-school').value,g=$('#bl-grade').value;(S.booklists[sch]=S.booklists[sch]||{})[g]=$('#bl-text').value.split('\n').map(x=>x.trim()).filter(Boolean);SS.persist();SS.toast(`Booklist saved for ${g}.`)};
-A['a-sample-on']=()=>{SS.sampleStock().forEach(x=>{if(!D.listings.has(x.id))D.listings.set(x.id,x)});SS.persist();SS.toast('Sample stock loaded.');SS.paint()};
-A['a-sample-off']=()=>{SS.listings().filter(x=>x.sample).forEach(x=>D.listings.delete(x.id));SS.persist();SS.toast('Sample stock removed.');SS.paint()};
+A['a-school-del']=async t=>{const S=SS.settings(),s=t.dataset.school;S.schools=S.schools.filter(x=>x!==s);delete S.domains[s];SS.saveSettings();SS.toast('School removed. Its listings stay in the data.');SS.paint()};
+A['a-bl-save']=t=>{const S=SS.settings(),sch=$('#bl-school').value,g=$('#bl-grade').value;(S.booklists[sch]=S.booklists[sch]||{})[g]=$('#bl-text').value.split('\n').map(x=>x.trim()).filter(Boolean);SS.saveSettings();SS.toast(`Booklist saved for ${g}.`)};
+A['a-sample-on']=async()=>{for(const x of SS.sampleStock()){if(!D.listings.has(x.id))await SS.write('listings',x.id,x)}SS.toast('Sample stock loaded.');SS.paint()};
+A['a-sample-off']=async()=>{for(const x of SS.listings().filter(x=>x.sample))await SS.erase('listings',x.id);SS.toast('Sample stock removed.');SS.paint()};
 A['a-export']=()=>download('swapshelf-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(SS.DB),'application/json');
 A['a-reset']=()=>SS.openPanel({kind:'reset',id:'all',text:''});
 A['a-reset-do']=()=>{SS.resetData();location.hash='#browse';location.reload()};
 SS.changes.push(async e=>{
   const t=e.target;
-  if(t.dataset&&t.dataset.domain!==undefined){const S=SS.settings();S.domains[t.dataset.domain]=t.value.trim();SS.persist();SS.toast('Saved.',{ms:1500})}
+  if(t.dataset&&t.dataset.domain!==undefined){const S=SS.settings();S.domains[t.dataset.domain]=t.value.trim();SS.saveSettings();SS.toast('Saved.',{ms:1500})}
   if(t.id==='bl-school'){blSel.school=t.value;SS.paint()}
   if(t.id==='bl-grade'){blSel.grade=t.value;blSel.school=$('#bl-school').value;SS.paint()}
   if(t.id==='restore'&&t.files[0]){
@@ -233,7 +244,7 @@ SS.changes.push(async e=>{
     catch(err){SS.toast('That file is not a SwapShelf backup.',{err:true})}
   }
 });
-FM.schoolform=async()=>{const v=$('#sc-name').value.trim(),S=SS.settings();if(v.length<3){$('#sc-name').focus();return}if(S.schools.includes(v)){SS.toast('That school is already added.',{err:true});return}S.schools.push(v);SS.persist();SS.toast('School added.');SS.paint()};
+FM.schoolform=async()=>{const v=$('#sc-name').value.trim(),S=SS.settings();if(v.length<3){$('#sc-name').focus();return}if(S.schools.includes(v)){SS.toast('That school is already added.',{err:true});return}S.schools.push(v);SS.saveSettings();SS.toast('School added.');SS.paint()};
 FM.pinchange=async()=>{const v=$('#np').value;if(v.length<4){SS.toast('Use at least 4 characters.',{err:true});return}SS.settings().pinHash=SS.hashPin(v);SS.persist();$('#np').value='';SS.toast('PIN changed.')};
 
 /* ---------- view ---------- */

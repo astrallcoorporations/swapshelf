@@ -18,7 +18,7 @@ function chrome(){
   $('#nav').innerHTML=NAV.map(([h,l])=>`<a href="#${h}"${cur===h?' aria-current="page"':''}>${l}${h==='me'&&pc?`<span class="nbadge" title="${pc} request${pc>1?'s':''} waiting">${pc}</span>`:''}</a>`).join('');
   const u=SS.me();
   $('#who').innerHTML=`<button class="icon-btn" data-act="theme" aria-label="Switch colour theme" title="Switch theme"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg></button>`+
-    (u?`<a class="avatar" href="#profile" aria-label="Your account, ${esc(u.name)}" title="${esc(u.name)}">${esc(u.name[0].toUpperCase())}</a>`:`<a class="btn sm" href="#signin">Create account</a>`);
+    (u?`<a class="avatar" href="#profile" aria-label="Your account, ${esc(u.name)}" title="${esc(u.name)}">${esc(u.name[0].toUpperCase())}</a>`:SS.remote&&SS.session?`<a class="btn sm" href="#signin">Finish profile</a>`:`<a class="btn sm" href="#signin">${SS.remote?'Sign in':'Create account'}</a>`);
 }
 SS.render=function(){
   SS.R=parse();
@@ -78,5 +78,5 @@ document.addEventListener('submit',async e=>{
 /* boot */
 themeApply();
 SS.render();
-setTimeout(()=>{SS.shop.setLoaded(true);SS.onData()},350);
+SS.init().then(()=>new Promise(r=>setTimeout(r,SS.remote?0:350))).then(()=>{SS.shop.setLoaded(true);SS.render()});
 })();

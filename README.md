@@ -60,20 +60,22 @@ Your shelf (buying, selling, saved), Account, Create account, How it works, Surv
 
 ## Where the data lives
 
-Everything is saved in the browser (`localStorage`, key `swapshelf.v3`). That is enough to run a
-booth from one laptop or tablet: accounts, listings and the console all live on that device.
-Several accounts can share one device (Create account, then Continue as...).
+**Local mode (default).** With `js/config.js` blank, everything is saved in the browser
+(`localStorage`, key `swapshelf.v3`). That is enough to run a booth from one laptop or tablet.
+Several accounts can share one device. Download a backup from **Setup** before clearing browser
+data.
 
-Download a backup from **Setup** before clearing browser data. It restores from the same page.
+**Shared mode (Supabase).** Fill in `js/config.js` and every phone and laptop sees the same
+shelf. Accounts use email and password, or Google sign-in (a school Google account verifies
+instantly). The database, security rules and setup steps are in [`supabase/`](supabase/README.md),
+and 60 security checks run against a local Postgres.
 
-What this means for a real launch:
+Either way:
 
-- Buyers and sellers on their own phones need a shared backend. The data layer in `js/core.js`
-  (`write`, `patch`, `erase`) is the one place to swap for a hosted database.
-- The console PIN keeps casual visitors out. It is not real security. A hosted version needs
-  server-side sign-in and verified school email.
 - No payments run through the site. Money moves by UPI or cash at the booth, and payout
   transfers are sent by hand from the console's Payouts list.
+- In local mode the console PIN only keeps casual visitors out. In shared mode the console is
+  protected by real admin accounts.
 
 ## Sample stock
 
@@ -87,7 +89,9 @@ excluded from the console numbers. Remove them in **Setup** once the team has re
 | --- | --- |
 | `index.html` | Page shell, meta tags, fonts |
 | `styles.css` | Design tokens, light and dark themes, components |
+| `js/config.js` | Supabase URL and key (blank = local mode) |
 | `js/core.js` | Business rules, data layer, accounts, shared helpers |
+| `supabase/` | Database schema, security rules, seed data, tests |
 | `js/shop.js` | Storefront views and actions |
 | `js/console.js` | Team console |
 | `js/main.js` | Routing, header, events, boot |

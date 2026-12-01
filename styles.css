@@ -306,3 +306,5 @@ footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);display
 .cell{min-height:36px;padding:6px 10px}
 .inline-form{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:14px}
 .tw{overflow-x:auto}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin:0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
