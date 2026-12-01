@@ -82,7 +82,7 @@ function overview(){
     ['Platform revenue',inr(s.revenue),`${inr(modelCalc().sc[1].rev)} at the realistic case`],['Held for seller payouts',inr(s.pend),'Released after the 48-hour check'],['Paid out to sellers',inr(s.paid),'']
   ].map(r=>`<tr><td>${r[0]}</td><td class="r">${r[1]}</td><td class="muted">${r[2]}</td></tr>`),'')}
   <p class="muted small">Sample stock is left out of these numbers.</p>
-  <div class="bar" role="img" aria-label="Orders so far against the break-even point"><div class="bar-fill" style="width:${pct}%"></div></div>
+  <div class="bar-track" role="img" aria-label="Orders so far against the break-even point"><div class="bar-fill" style="width:${pct}%"></div></div>
   <p class="muted small">${s.orders} of ${m.be||'?'} orders to cover the ${inr(savedModel().fixed)} launch costs (${pct}%).</p>
   <h2 class="sub-h">Pipeline</h2>
   ${tbl(['Stage','>Items'],['live','review','requested','confirmed','handed','paid','refunded'].map(k=>`<tr><td>${STATUS[k]}</td><td class="r">${s.by(k)}</td></tr>`),'')}`;
@@ -214,6 +214,9 @@ function setup(){
   return `<h2 class="sub-h" style="margin-top:0">Schools</h2>
   ${tbl(['School','Auto-verify emails ending in',''],S.schools.map(s=>`<tr><td>${esc(s)}</td><td><input type="text" class="cell" data-domain="${esc(s)}" value="${esc(S.domains[s]||'')}" placeholder="e.g. school.edu" aria-label="Email domain for ${esc(s)}"></td><td class="r">${S.schools.length>1?`<button class="btn danger sm" data-act="a-school-del" data-school="${esc(s)}">Remove</button>`:''}</td></tr>`),'')}
   <form class="inline-form" id="schoolform" novalidate><label class="f" style="flex:1">Add a school<input id="sc-name" type="text" placeholder="School name"></label><button class="btn" type="submit">Add school</button></form>
+  <h2 class="sub-h">Listing limits</h2>
+  <p class="muted small" style="margin-bottom:10px">Stops spam and keeps the shelf tidy. Enforced by the database, so it holds even if someone bypasses the site.</p>
+  <div class="row2"><label class="f">Wait between listings (seconds)<input type="number" min="0" max="3600" data-limit="cool" value="${SS.limits().cool}"></label><label class="f">Most listings per person per day<input type="number" min="1" max="500" data-limit="day" value="${SS.limits().perDay}"></label></div>
   <h2 class="sub-h">Official booklists</h2>
   <p class="muted small" style="margin-bottom:10px">One title per line. Books and guides that don't match the list for their school and grade go to the review queue. Leave a grade empty to skip the check.</p>
   <div class="row2"><label class="f">School<select id="bl-school" style="width:100%">${S.schools.map(s=>`<option${s===sch?' selected':''}>${esc(s)}</option>`).join('')}</select></label><label class="f">Grade<select id="bl-grade" style="width:100%">${SS.GRADES.map(g=>`<option${g===blSel.grade?' selected':''}>${g}</option>`).join('')}</select></label></div>
@@ -237,6 +240,7 @@ A['a-reset-do']=()=>{SS.resetData();location.hash='#browse';location.reload()};
 SS.changes.push(async e=>{
   const t=e.target;
   if(t.dataset&&t.dataset.domain!==undefined){const S=SS.settings();S.domains[t.dataset.domain]=t.value.trim();SS.saveSettings();SS.toast('Saved.',{ms:1500})}
+  if(t.dataset&&t.dataset.limit){const S=SS.settings(),v=Math.max(0,Math.round(+t.value||0));if(t.dataset.limit==='cool')S.listCooldownSec=v;else S.listMaxPerDay=Math.max(1,v);SS.saveSettings();SS.toast('Limit saved.',{ms:1500})}
   if(t.id==='bl-school'){blSel.school=t.value;SS.paint()}
   if(t.id==='bl-grade'){blSel.grade=t.value;blSel.school=$('#bl-school').value;SS.paint()}
   if(t.id==='restore'&&t.files[0]){

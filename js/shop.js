@@ -13,18 +13,48 @@ const school=()=>SS.school();
 const me=()=>SS.me();
 
 /* ---------- art ---------- */
-function art(cat,subj){
-  const s=String(subj||'').toUpperCase().slice(0,8);
+let _gid=0;
+/* Rendered "product shots": shaded covers, page blocks, spine creases and contact shadows,
+   so listings without a seller photo still read as physical objects. */
+function art(cat,subj,cls){
+  const id='g'+(++_gid), s=String(subj||'').toUpperCase().slice(0,9), g=String(cls||'').replace('Grade ','GRADE ').toUpperCase();
   const V='viewBox="0 0 200 150" aria-hidden="true"';
-  if(cat==='lab') return `<svg ${V}><path class="s3" stroke="hsl(var(--h) 40% 40%)" stroke-width="2.5" stroke-linejoin="round" d="M72 16l28 14 28-14 28 22-12 22-8-6v70H64V54l-8 6-12-22z"/><path class="s4" d="M100 30v100M86 50l14 14 14-14"/><rect class="s1" x="74" y="92" width="18" height="16" rx="2"/><rect class="s1" x="108" y="92" width="18" height="16" rx="2"/></svg>`;
-  if(cat==='calc') return `<svg ${V}><rect class="s2" x="62" y="12" width="76" height="126" rx="10"/><rect class="s3" x="71" y="22" width="58" height="26" rx="3"/><text class="t" x="124" y="41" text-anchor="end">0.</text>${[0,1,2,3].map(r=>[0,1,2,3].map(c=>`<circle class="${r===3&&c===3?'s1':'s3'}" cx="${79+c*15.3}" cy="${64+r*17}" r="5.2" style="opacity:${r===3&&c===3?1:.85}"/>`).join('')).join('')}</svg>`;
-  if(cat==='stat') return `<svg ${V}><rect class="s1" x="34" y="48" width="132" height="78" rx="8"/><rect class="s2" x="34" y="48" width="132" height="22" rx="8"/><path class="s3" d="M70 48a30 30 0 0160 0z" style="opacity:.9"/><path class="s4" d="M100 48V22M86 40l14-16 14 16"/><rect class="s3" x="82" y="88" width="36" height="16" rx="3"/><text class="t" x="100" y="100" text-anchor="middle">${esc(s)||'SET'}</text></svg>`;
-  if(cat==='note') return `<svg ${V}><rect class="s2" x="52" y="24" width="96" height="112" rx="5" transform="rotate(-5 100 80)"/><rect class="s1" x="52" y="18" width="96" height="112" rx="5" transform="rotate(2 100 80)"/><rect class="s3" x="66" y="40" width="68" height="20" rx="3" transform="rotate(2 100 80)"/>${[0,1,2,3,4].map(i=>`<circle class="s3" cx="${64+i*18}" cy="20" r="3.5" transform="rotate(2 100 80)"/>`).join('')}<text class="t" x="100" y="55" text-anchor="middle" transform="rotate(2 100 80)">${esc(s)||'NOTES'}</text></svg>`;
-  return `<svg ${V}><rect class="s1" x="56" y="12" width="88" height="126" rx="5"/><rect class="s2" x="56" y="12" width="13" height="126" rx="4"/><rect class="s3" x="78" y="32" width="56" height="34" rx="3"/><text class="t" x="106" y="53" text-anchor="middle">${esc(s)}</text><rect class="s3" x="78" y="80" width="38" height="4" rx="2" style="opacity:.7"/><rect class="s3" x="78" y="90" width="28" height="4" rx="2" style="opacity:.5"/></svg>`;
+  const hs=(l,sat=54)=>`hsl(var(--h) ${sat}% ${l})`;
+  const defs=`<defs>
+   <linearGradient id="${id}c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:${hs('calc(var(--art-1) + 12%)',60)}"/><stop offset="1" style="stop-color:${hs('calc(var(--art-2) + 2%)',56)}"/></linearGradient>
+   <linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>
+   <linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".4"/><stop offset=".55" stop-color="#000" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity=".28"/></linearGradient>
+   <radialGradient id="${id}h"><stop offset="0" stop-color="#000" stop-opacity=".38"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+   <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfd6e4"/></linearGradient>
+  </defs>`;
+  const shadow=(cx,rx)=>`<ellipse cx="${cx}" cy="143" rx="${rx}" ry="6" fill="url(#${id}h)"/>`;
+  if(cat==='lab') return `<svg ${V}>${defs}${shadow(100,56)}<path d="M70 14l30 15 30-15 30 24-13 24-9-7v72H62V55l-9 7-13-24z" fill="url(#${id}m)" stroke="#aeb7c9" stroke-width="1.2" stroke-linejoin="round"/><path d="M100 29v111" stroke="#aeb7c9" stroke-width="1.4"/><path d="M84 50l16 18 16-18" fill="none" stroke="#aeb7c9" stroke-width="1.4"/><path d="M70 14l16 9-6 22-18-7zM130 14l-16 9 6 22 18-7z" fill="#fff" stroke="#aeb7c9" stroke-width="1.2" stroke-linejoin="round"/><rect x="72" y="96" width="22" height="20" rx="2" fill="none" stroke="#aeb7c9" stroke-width="1.3"/><rect x="106" y="96" width="22" height="20" rx="2" fill="none" stroke="#aeb7c9" stroke-width="1.3"/><circle cx="100" cy="82" r="2" fill="#8e99b3"/><circle cx="100" cy="100" r="2" fill="#8e99b3"/><path d="M62 62v78" stroke="#000" stroke-opacity=".08" stroke-width="6"/><rect x="104" y="40" width="14" height="6" rx="1" fill="${hs('var(--art-1)')}"/></svg>`;
+  if(cat==='calc') return `<svg ${V}>${defs}${shadow(100,44)}<rect x="62" y="10" width="76" height="130" rx="11" fill="${hs('calc(var(--art-2) - 8%)',40)}"/><rect x="62" y="10" width="76" height="130" rx="11" fill="url(#${id}g)"/><rect x="70" y="19" width="60" height="28" rx="4" fill="#2c3a2e"/><rect x="70" y="19" width="60" height="28" rx="4" fill="#cfe6c4" opacity=".92"/><text x="124" y="40" text-anchor="end" font-family="JetBrains Mono,monospace" font-weight="700" font-size="14" fill="#23331f">12.5</text><path d="M72 21l24 0-9 24h-15z" fill="#fff" opacity=".35"/>${[0,1,2,3,4].map(r=>[0,1,2,3].map(c=>`<rect x="${70+c*15.2}" y="${57+r*15.5}" width="12" height="11" rx="3.2" fill="${r===4&&c===3?hs('calc(var(--art-1) + 6%)',70):'#e9edf5'}"/><rect x="${70+c*15.2}" y="${57+r*15.5}" width="12" height="4" rx="2" fill="#fff" opacity=".55"/>`).join('')).join('')}</svg>`;
+  if(cat==='stat'){
+    const arc=[...Array(13)].map((_,k)=>{const a=Math.PI-k*Math.PI/12,r1=k%3===0?32:36,r2=44;return `<path d="M${(154+r1*Math.cos(a)).toFixed(1)} ${(108-r1*Math.sin(a)).toFixed(1)}L${(154+r2*Math.cos(a)).toFixed(1)} ${(108-r2*Math.sin(a)).toFixed(1)}" stroke="#4a5878" stroke-width="1"/>`}).join('');
+    return `<svg ${V}>${defs}<ellipse cx="100" cy="138" rx="86" ry="5" fill="url(#${id}h)"/>
+     <rect x="16" y="116" width="168" height="20" rx="3" fill="#fff" fill-opacity=".9" stroke="#8e9ab6" stroke-width="1.2"/>${[...Array(33)].map((_,k)=>`<path d="M${22+k*5} 116v${k%5===0?9:k%2?4:6}" stroke="#4a5878" stroke-width=".9"/>`).join('')}
+     <path d="M26 110V22l78 88z" fill="hsl(var(--h) 72% 58%)" fill-opacity=".62" stroke="hsl(var(--h) 48% 30%)" stroke-width="2.2" stroke-linejoin="round"/><path d="M40 98V54l40 44z" fill="hsl(var(--h) 38% var(--tint-l))" stroke="hsl(var(--h) 48% 30%)" stroke-width="1.4" stroke-linejoin="round"/>
+     <path d="M110 110A44 44 0 0 1 198 110z" fill="#fff" fill-opacity=".86" stroke="#8e9ab6" stroke-width="1.4" stroke-linejoin="round"/>${arc}<path d="M138 110A16 16 0 0 1 170 110z" fill="none" stroke="#8e9ab6" stroke-width="1"/>
+     <g transform="rotate(-14 112 54)"><rect x="70" y="46" width="84" height="12" rx="1.5" fill="#f2c230"/><path d="M70 46h84v4H70z" fill="#fff" opacity=".35"/><path d="M154 46l14 6-14 6z" fill="#e8c9a2"/><path d="M164 50l4 2-4 2z" fill="#2b2f3a"/><rect x="62" y="46" width="8" height="12" rx="2" fill="#ee7aa0"/><rect x="69" y="46" width="2.4" height="12" fill="#b8bcc6"/></g></svg>`;
+  }
+  if(cat==='note') return `<svg ${V}>${defs}${shadow(100,56)}<rect x="56" y="22" width="96" height="114" rx="4" fill="#f4f0e4" transform="rotate(-4 104 80)"/><rect x="52" y="14" width="96" height="116" rx="4" fill="url(#${id}c)" transform="rotate(2 100 80)"/><rect x="52" y="14" width="96" height="116" rx="4" fill="url(#${id}g)" transform="rotate(2 100 80)"/><rect x="66" y="38" width="68" height="24" rx="3" fill="#fff" opacity=".92" transform="rotate(2 100 80)"/><text class="t" x="100" y="54" text-anchor="middle" transform="rotate(2 100 80)">${esc(s)||'NOTES'}</text>${[0,1,2,3,4,5].map(k=>`<ellipse cx="${60+k*15}" cy="${16+k*.5}" rx="3.4" ry="4.4" fill="#e9edf5" stroke="#9aa6bf" stroke-width="1" transform="rotate(2 100 80)"/>`).join('')}</svg>`;
+  const guide=cat==='guide', hv=[...String(subj||'x')].reduce((a,c)=>a+c.charCodeAt(0),0), lay=hv%4, pi=(hv>>2)%4;
+  const dark=hs('calc(var(--art-2) - 6%)',58), num=String(cls||'').replace(/\D/g,'');
+  const pat=[`<circle cx="132" cy="112" r="30" fill="#fff" opacity=".13"/>`,[0,1,2].map(r=>[0,1,2].map(c=>`<circle cx="${110+c*12}" cy="${100+r*12}" r="2.6" fill="#fff" opacity=".4"/>`).join('')).join(''),`<path d="M66 140l36-36M84 140l48-48M106 140l34-34" stroke="#fff" stroke-width="3" opacity=".2" fill="none"/>`,`<circle cx="118" cy="116" r="14" stroke="#fff" fill="none" stroke-width="3" opacity=".25"/><circle cx="118" cy="116" r="26" stroke="#fff" fill="none" stroke-width="3" opacity=".18"/>`][pi];
+  const chip=guide?`<rect x="78" y="${lay===3?'118':'96'}" width="54" height="15" rx="7.5" fill="#fff"/><text class="t" x="105" y="${lay===3?'128.5':'106.5'}" text-anchor="middle">EXAM GUIDE</text>`:'';
+  const faces=[
+    `${pat}<rect x="76" y="22" width="56" height="2.6" rx="1.3" fill="#fff" opacity=".85"/><text x="105.6" y="64.8" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="15" fill="#000" opacity=".28">${esc(s)}</text><text class="tt" x="105" y="64" text-anchor="middle">${esc(s)}</text><rect x="84" y="74" width="40" height="2.4" rx="1.2" fill="#fff" opacity=".55"/>${chip}<text class="t2" x="105" y="${guide?'131':'122'}" text-anchor="middle">${esc(g)}</text>`,
+    `<rect x="70" y="18" width="70" height="112" rx="2" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/><rect x="62" y="52" width="86" height="38" fill="#fff" fill-opacity=".94"/><text x="105" y="76.5" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="14" fill="${dark}">${esc(s)}</text><rect x="86" y="30" width="38" height="2.4" rx="1.2" fill="#fff" opacity=".7"/>${chip}<text class="t2" x="105" y="${guide?'131':'112'}" text-anchor="middle">${esc(g)}</text>`,
+    `<text x="148" y="140" text-anchor="end" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="104" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.2">${esc(num)}</text><rect x="74" y="24" width="3" height="40" fill="#fff" opacity=".9"/><text class="tt" x="83" y="42" style="font-size:11.5px">${esc(s)}</text><rect x="84" y="50" width="34" height="2.4" rx="1.2" fill="#fff" opacity=".6"/>${chip}`,
+    `${pat}<path d="M50 84h98v55a3 3 0 0 1-3 3H53a3 3 0 0 1-3-3z" fill="#f6f4ee"/><text x="105" y="108" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="14" fill="${dark}">${esc(s)}</text><rect x="86" y="114" width="38" height="2.2" rx="1.1" fill="${dark}" opacity=".4"/><text x="105" y="128" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="8" fill="${dark}" opacity=".8">${esc(g)}</text><rect x="76" y="22" width="56" height="2.6" rx="1.3" fill="#fff" opacity=".85"/>${chip}`
+  ][lay];
+  return `<svg ${V}>${defs}${shadow(102,58)}<rect x="146" y="11" width="9" height="130" rx="1.5" fill="#eceae3"/><path d="M148 12v128M150 12v128M152 12v128" stroke="#cfcdc2" stroke-width=".7"/><rect x="146" y="11" width="9" height="130" rx="1.5" fill="url(#${id}s)" opacity=".35"/><rect x="50" y="8" width="98" height="134" rx="3" fill="url(#${id}c)"/>${faces}<rect x="50" y="8" width="98" height="134" rx="3" fill="url(#${id}g)"/><rect x="50" y="8" width="13" height="134" rx="3" fill="url(#${id}s)"/><path d="M63 8v134" stroke="#fff" stroke-opacity=".28"/><path d="M66 8v134" stroke="#000" stroke-opacity=".16"/></svg>`;
 }
 const firstPhoto=it=>it.photos&&it.photos.find(Boolean);
-const artBox=(it,extra='')=>`<div class="art" style="--h:${it.hue||HUES[it.cat]||200}">${firstPhoto(it)?`<img class="photo" alt="${esc(it.title)}" src="${esc(firstPhoto(it))}">`:art(it.cat,it.subj)}${extra}</div>`;
-const tierPill=c=>`<span class="pill ${c}"><i></i>${TIERS[c]?TIERS[c].label:c}</span>`;
+const artBox=(it,extra='')=>`<div class="art" style="--h:${it.hue||HUES[it.cat]||200}${VT&&it.id?';view-transition-name:vt-'+String(it.id).replace(/[^a-z0-9]/gi,''):''}">${firstPhoto(it)?`<img class="photo" alt="${esc(it.title)}" src="${esc(firstPhoto(it))}">`:art(it.cat,it.subj,it.cls)}${extra}</div>`;
+const tierPill=c=>`<span class="pill tier ${c}"><i></i>${TIERS[c]?TIERS[c].label:c}</span>`;
+const VT=!!document.startViewTransition;
 const statusPill=s=>`<span class="pill st-${s}"><i></i>${STATUS[s]||s}</span>`;
 SS.shop.art=art; SS.shop.artBox=artBox; SS.shop.tierPill=tierPill; SS.shop.statusPill=statusPill;
 
@@ -101,34 +131,74 @@ function pulseText(){
   const avg=Math.round(l.reduce((a,x)=>a+SS.offPct(x),0)/l.length);
   return `${l.length} ${l.length===1?'item':'items'} on the shelf at ${school()}, averaging ${avg}% below retail.`;
 }
+function spinesHTML(list){
+  return list.map((it,i)=>{
+    const w=40+Math.min(32,Math.round(it.title.length*1.3)), ht=150+Math.min(96,Math.round(it.retail/11));
+    return `<a class="spine-wrap" href="#item-${it.id}" style="--ht:${ht}px;--i:${i}" aria-label="${esc(it.title)}, ${inr(it.price)}, ${TIERS[it.cond].label}"><span class="spine" style="--h:${it.hue||HUES[it.cat]||200};--w:${w}px;--tc:var(--t-${it.cond})"><span class="sp-band"></span><span class="sp-title">${esc(it.title)}</span><span class="sp-cls">${esc(it.cls.replace('Grade ','GR '))}</span></span></a>`;
+  }).join('');
+}
+function shelfStrip(n,hero){
+  const l=SS.listings().filter(x=>x.school===school()&&x.status==='live').sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,n);
+  if(!loaded||!l.length) return '';
+  const intro=hero&&!SS._intro; if(hero) SS._intro=true;
+  return `<div class="shelf${hero?' hero-shelf':''}${intro?' intro':''}"><div class="shelf-scroll">${spinesHTML(l)}</div><div class="shelf-rail"></div></div>`;
+}
+function todayRows(){
+  const m=me(), L=SS.listings(), rows=[];
+  const add=(icon,text,tab,cta)=>rows.push({icon,text,tab,cta});
+  const reqs=L.filter(x=>x.sellerId===m.id&&x.status==='requested');
+  if(reqs.length) add('alert',`${reqs.length} ${reqs.length>1?'requests are':'request is'} waiting for you to confirm.`,'selling','Review');
+  L.filter(x=>x.buyerId===m.id&&x.status==='confirmed').forEach(x=>add('clock',`Collect “${x.title}” at the booth on ${x.slot}. Bring ${inr(SS.effPrice(x))}.`,'buying','Details'));
+  L.filter(x=>x.sellerId===m.id&&x.status==='confirmed').forEach(x=>add('box',`Bring “${x.title}” to the booth on ${x.slot}.`,'selling','Details'));
+  L.filter(x=>x.buyerId===m.id&&SS.inWindow(x)&&!x.dispute).forEach(x=>add('alert',`Check “${x.title}”. Report a problem by ${fdate(SS.inspectUntil(x))}.`,'buying','Review'));
+  const pend=L.filter(x=>x.sellerId===m.id&&x.status==='handed'&&!(x.dispute&&x.dispute.status==='open')).reduce((a,x)=>a+SS.payout(x),0);
+  if(pend) add('coin',`${inr(pend)} is in the 48-hour check. Your payout follows.`,'selling','View');
+  if(!m.upi&&L.some(x=>x.sellerId===m.id)) add('coin','Add your UPI ID so we can pay you.','','Add');
+  L.filter(x=>x.sellerId===m.id&&x.status==='review').forEach(x=>add('clock',`“${x.title}” is being checked by the team.`,'selling','View'));
+  L.filter(x=>x.sellerId===m.id&&x.status==='rejected').forEach(x=>add('alert',`“${x.title}” wasn't approved. ${x.rejectReason||''}`,'selling','View'));
+  return rows.slice(0,5);
+}
+function todayHTML(){
+  if(!loaded) return '';
+  const r=todayRows();
+  if(!r.length) return `<p class="allclear">${SS.ic('check',18)}You're all caught up. <a href="#sell">List something</a> or <a href="#wanted">ask for a book</a>.</p>`;
+  return `<section class="today" aria-labelledby="today-h"><h2 id="today-h" class="sub-h first">Needs your attention</h2><ul class="tasks">${r.map(x=>`<li><span class="t-ic">${SS.ic(x.icon,20)}</span><span class="t-tx">${esc(x.text)}</span><a class="btn ghost sm" href="#${x.tab===''?'profile':'me'}"${x.tab?` data-tab="${x.tab}"`:''}>${x.cta}</a></li>`).join('')}</ul></section>`;
+}
 SS.regions.browse=()=>{
   const g=$('#grid'); if(g) g.innerHTML=gridHTML();
-  const c=$('#count'); if(c) c.textContent=loaded?`${visible().length} items at ${school()}`:'Loading the shelf…';
+  const c=$('#count'); if(c) c.textContent=loaded?`${visible().length} ${visible().length===1?'item':'items'}`:'Loading the shelf…';
   const p=$('#pulse'); if(p) p.textContent=pulseText();
+  const t=$('#today'); if(t) t.innerHTML=todayHTML();
+  const sp=$('#shelfstrip'); if(sp&&!sp.dataset.done){const h=sp.dataset.hero==='1';const html=shelfStrip(h?16:14,h);if(html){sp.innerHTML=html;sp.dataset.done='1'}}
 };
-SS.views.browse=()=>{
+function shelfBody(){
   const schools=SS.settings().schools;
+  return `<div class="filters">
+      <input class="search" id="q" type="text" placeholder="Search title or grade" value="${esc(F.q)}" aria-label="Search listings">
+      ${schools.length>1?`<select id="school" aria-label="School">${schools.map(s=>`<option${s===school()?' selected':''}>${esc(s)}</option>`).join('')}</select>`:''}
+      <select id="cond" aria-label="Condition tier"><option value="all">Any condition</option>${Object.entries(TIERS).map(([k,c])=>`<option value="${k}"${F.cond===k?' selected':''}>${c.label}</option>`).join('')}</select>
+      <select id="sort" aria-label="Sort by"><option value="new"${F.sort==='new'?' selected':''}>Newest first</option><option value="low"${F.sort==='low'?' selected':''}>Price, low to high</option><option value="save"${F.sort==='save'?' selected':''}>Biggest saving</option></select>
+    </div>
+    <div class="chips" role="group" aria-label="Category">${[['all','All'],...Object.entries(CATS)].map(([k,l])=>`<button class="chip" data-act="cat" data-cat="${k}" aria-pressed="${F.cat===k}">${l}</button>`).join('')}</div>
+    <div class="grid" id="grid"></div>`;
+}
+SS.views.browse=()=>{
+  const m=me();
+  if(m) return `<section class="page-head"><div><h1>${SS.greeting()}, ${esc(m.name)}</h1><p class="muted">${esc(m.school)} · ${esc(m.cls)}</p></div><div class="cta"><a class="btn" href="#sell">${SS.ic('sell',18)}List something</a></div></section>
+    ${verifyBanner()}<div id="today">${todayHTML()}</div>
+    <h2 class="sub-h" style="margin-bottom:0">Just listed</h2><div id="shelfstrip" data-hero="0"></div>
+    <section id="shelf" aria-labelledby="shelf-h"><div class="sec-head"><h2 id="shelf-h">The shelf</h2><span class="muted small" id="count"></span></div>${shelfBody()}</section>`;
   return `<section class="hero">
     <div><h1>Last year's books, <span class="mark">this year's savings.</span></h1>
     <p class="lede">Parents spend thousands every year on textbooks, lab coats and calculators that sit unused after finals. Buy them from seniors at 40–60% off, graded by a four-tier rubric and handed over at a campus booth in week one.</p>
-    <div class="cta"><button class="btn" data-act="shelf">Browse the shelf</button><a class="btn ghost" href="#sell">Sell your old gear</a></div>
+    <div class="cta"><button class="btn" data-act="shelf">Browse the shelf</button><a class="btn ghost" href="#signin">${SS.remote?'Sign in':'Create account'}</a></div>
     <p class="pulse" id="pulse">${pulseText()}</p></div>
     <aside class="card-lib" aria-label="Condition tiers">
       <div class="head"><span class="mono">SwapShelf grading card</span><span class="mono muted">Pickup: week 1</span></div>
       ${Object.values(TIERS).map(c=>`<div class="grade-row"><b>${c.label}</b><span class="muted" style="font-size:14px">${c.desc.split('.')[0]}.</span><span class="pct">−${c.disc[0]===c.disc[1]?c.disc[0]:c.disc[0]+'–'+c.disc[1]}%</span></div>`).join('')}
     </aside></section>
-  <section id="shelf" aria-labelledby="shelf-h">
-    <div class="sec-head"><h2 id="shelf-h">The shelf</h2>
-      ${schools.length>1?`<label class="school-pick"><span class="muted small">School</span><select id="school" aria-label="School">${schools.map(s=>`<option${s===school()?' selected':''}>${esc(s)}</option>`).join('')}</select></label>`:`<p class="muted">${esc(school())}</p>`}</div>
-    <div class="filters">
-      <input class="search" id="q" type="text" placeholder="Search title or grade" value="${esc(F.q)}" aria-label="Search listings">
-      <select id="cond" aria-label="Condition tier"><option value="all">Any condition</option>${Object.entries(TIERS).map(([k,c])=>`<option value="${k}"${F.cond===k?' selected':''}>${c.label}</option>`).join('')}</select>
-      <select id="sort" aria-label="Sort by"><option value="new"${F.sort==='new'?' selected':''}>Newest first</option><option value="low"${F.sort==='low'?' selected':''}>Price, low to high</option><option value="save"${F.sort==='save'?' selected':''}>Biggest saving</option></select>
-    </div>
-    <div class="chips" role="group" aria-label="Category" style="margin-bottom:16px">${[['all','All'],...Object.entries(CATS)].map(([k,l])=>`<button class="chip" data-act="cat" data-cat="${k}" aria-pressed="${F.cat===k}">${l}</button>`).join('')}</div>
-    <p class="muted small count" id="count"></p>
-    <div class="grid" id="grid"></div>
-  </section>`;
+  <div id="shelfstrip" data-hero="1"></div>
+  <section id="shelf" aria-labelledby="shelf-h"><div class="sec-head"><h2 id="shelf-h">The shelf</h2><span class="muted small" id="count"></span></div>${shelfBody()}</section>`;
 };
 
 /* ---------- item page ---------- */
@@ -153,21 +223,28 @@ function itemBody(){
   else if(buyer) primary=`<a class="btn" href="#me" data-tab="buying">${STATUS[it.status]}. View on Your shelf</a>`;
   else primary=`<button class="btn ghost" disabled>Not available</button>`;
   const more=SS.listings().filter(x=>x.id!==it.id&&x.school===it.school&&x.status==='live'&&(x.cls===it.cls||x.cat===it.cat)).slice(0,3);
-  const photos=(it.photos||[]).filter(Boolean);
+  const photos=(it.photos||[]).filter(Boolean), pidx=Math.min((SS._pidx&&SS._pidx[it.id])||0,Math.max(0,photos.length-1));
+  const shown=photos.length?{...it,photos:[photos[pidx]]}:it;
   const canReport=buyer&&SS.inWindow(it)&&!it.dispute;
-  return `<div class="item"><div>${artBox(it,`<span class="badge">${tierPill(it.cond)}</span><button class="wish" data-act="wish" data-id="${it.id}" aria-pressed="${SS.wish().includes(it.id)}" aria-label="Save ${esc(it.title)}">${HEART}</button>`)}
-   ${photos.length>1?`<div class="thumbs">${photos.map((p,i)=>`<img alt="${esc(it.title)}, photo ${i+1}" src="${esc(p)}">`).join('')}</div>`:''}</div>
-   <div><h1>${esc(it.title)}</h1>
-   <p class="muted">${esc(it.cls)} · ${CATS[it.cat]} · ${it.status==='live'?'Available':STATUS[it.status]}${it.sample?' · Sample listing':''}</p>
-   <div class="bigprice"><b>${inr(it.price)}</b><s class="muted">${inr(it.retail)}</s><span class="off">You save ${inr(it.retail-it.price)} (${SS.offPct(it)}%)</span></div>
-   <div class="cta" style="margin:0 0 6px">${primary}<button class="btn ghost" data-act="wish" data-id="${it.id}" aria-pressed="${SS.wish().includes(it.id)}">${SS.wish().includes(it.id)?'Saved':'Save for later'}</button></div>
-   ${panelFor('reserve',it.id)}
-   ${(buyer&&['requested','confirmed','handed','paid'].includes(it.status))?trackHTML(it)+`<p class="muted small" style="margin-top:6px">${windowNote(it)}</p>`:''}
-   <dl class="meta"><div><dt>Condition tier</dt><dd>${TIERS[it.cond].label}</dd></div><div><dt>What that means</dt><dd>${esc(TIERS[it.cond].desc)}</dd></div><div><dt>Seller's note</dt><dd>${esc(it.note||'None')}</dd></div><div><dt>Seller</dt><dd>${it.sellerId===STARTER?'SwapShelf':esc(it.sellerName)+(it.sellerCls?', '+esc(it.sellerCls):'')}</dd></div><div><dt>School</dt><dd>${esc(it.school)}</dd></div>${it.sellerId===STARTER?'':`<div><dt>Listed</dt><dd>${ago(it.created)}</dd></div>`}<div><dt>Pickup</dt><dd>Campus booth, week 1 of term</dd></div></dl>
-   <p class="muted small">You pay SwapShelf at the booth when you collect. The seller is paid after a 48-hour check. <a href="#how">How it works</a></p>
-   ${canReport&&!SS.openIs('report',it.id)?`<div style="margin-top:14px"><button class="btn danger sm" data-act="report" data-id="${it.id}">Report an issue</button></div>`:''}
+  const sellerName=it.sellerId===STARTER?'SwapShelf':`<a href="#seller-${esc(it.sellerId)}">${esc(it.sellerName)}${it.sellerCls?', '+esc(it.sellerCls):''}</a>`;
+  return `<div class="item"><div>${artBox(shown,`<span class="badge">${tierPill(it.cond)}</span><button class="wish" data-act="wish" data-id="${it.id}" aria-pressed="${SS.wish().includes(it.id)}" aria-label="Save ${esc(it.title)}">${HEART}</button>`)}
+   ${photos.length>1?`<div class="thumbs" role="group" aria-label="Photos">${photos.map((p,i)=>`<button type="button" data-act="thumb" data-id="${it.id}" data-i="${i}" aria-pressed="${i===pidx}" aria-label="Show photo ${i+1}"><img alt="" src="${esc(p)}"></button>`).join('')}</div>`:''}
+   <dl class="meta"><div><dt>Condition tier</dt><dd>${TIERS[it.cond].label}</dd></div><div><dt>What that means</dt><dd>${esc(TIERS[it.cond].desc)}</dd></div>${it.note&&it.note!==TIERS[it.cond].desc&&!/^(Like new\. No marks|Light use\.|Some wear\.)/.test(it.note)?`<div><dt>Seller's note</dt><dd>${esc(it.note)}</dd></div>`:''}</dl></div>
+   <div class="side-col"><div><h1>${esc(it.title)}</h1>
+   <p class="muted">${esc(it.cls)} · ${CATS[it.cat]}${it.sample?' · Sample listing':''}</p></div>
+   <div class="buybox">
+     ${(buyer&&['requested','confirmed'].includes(it.status))?`<div class="stamp${SS.justReserved===it.id?' land':''}" aria-hidden="true">RESERVED<small>${esc(it.slot||'')}</small></div>`:''}
+     <div class="bigprice"><b>${inr(it.price)}</b><s class="muted">${inr(it.retail)}</s><span class="off">${SS.offPct(it)}% off</span></div>
+     <p class="muted small">You save ${inr(it.retail-it.price)} against the shop price.</p>
+     <div class="cta" style="margin:14px 0 0">${primary}<button class="btn ghost" data-act="wish" data-id="${it.id}" aria-pressed="${SS.wish().includes(it.id)}">${SS.wish().includes(it.id)?'Saved':'Save'}</button></div>
+     ${panelFor('reserve',it.id)}
+     ${(buyer&&['requested','confirmed','handed','paid'].includes(it.status))?trackHTML(it)+`<p class="muted small" style="margin-top:6px">${windowNote(it)}</p>`:''}
+     <ul class="assure"><li>${SS.ic('box',18)}<span>Collect at the campus booth in week 1 of term.</span></li><li>${SS.ic('coin',18)}<span>Pay SwapShelf at the booth. The seller is paid after a 48-hour check.</span></li><li>${SS.ic('shield',18)}<span>Not as graded? Report it within 48 hours for a refund or price adjustment.</span></li></ul>
+   </div>
+   <dl class="meta"><div><dt>Seller</dt><dd>${sellerName}</dd></div><div><dt>School</dt><dd>${esc(it.school)}</dd></div>${it.sellerId===STARTER?'':`<div><dt>Listed</dt><dd>${ago(it.created)}</dd></div>`}</dl>
+   ${canReport&&!SS.openIs('report',it.id)?`<div><button class="btn danger sm" data-act="report" data-id="${it.id}">Report an issue</button></div>`:''}
    ${panelFor('report',it.id)}
-   ${it.dispute&&(buyer||mine)?`<p class="notice" style="margin-top:14px"><b>Issue ${it.dispute.status==='open'?'under review':'resolved'}:</b> ${esc(it.dispute.reason)}${it.dispute.text?'. '+esc(it.dispute.text):''}${it.dispute.status==='resolved'?'. Outcome: '+esc(it.dispute.outcome||''):''}</p>`:''}
+   ${it.dispute&&(buyer||mine)?`<p class="notice"><b>Issue ${it.dispute.status==='open'?'under review':'resolved'}:</b> ${esc(it.dispute.reason)}${it.dispute.text?'. '+esc(it.dispute.text):''}${it.dispute.status==='resolved'?'. Outcome: '+esc(it.dispute.outcome||''):''}</p>`:''}
    </div></div>
    ${more.length?`<h2 class="sub-h">More for ${esc(it.cls)}</h2><div class="grid">${more.map(card).join('')}</div>`:''}`;
 }
@@ -187,7 +264,7 @@ function bundlesBody(){
   if(!loaded) return `<div class="bundles">${[1,2].map(()=>`<div class="bundle"><div class="skel" style="min-height:180px;border-radius:0"></div><div class="bb"><div class="skel" style="height:24px;width:50%"></div><div class="skel" style="height:70px"></div></div></div>`).join('')}</div>`;
   const B=bundleGroups();
   if(!B.length) return emptyBlock('No bundles yet',`A bundle appears when two or more items for the same grade are live on the shelf.`,'<a class="btn" href="#sell">Sell something</a>');
-  return `<div class="bundles">${B.map(b=>`<article class="bundle"><div class="art" style="--h:${b.items[0].hue||200}">${b.items.slice(0,3).map(x=>art(x.cat,x.subj)).join('')}</div>
+  return `<div class="bundles">${B.map(b=>`<article class="bundle"><div class="art" style="--h:${b.items[0].hue||200}">${b.items.slice(0,3).map(x=>art(x.cat,x.subj,x.cls)).join('')}</div>
     <div class="bb"><p class="muted small">${b.items.length} items · one pickup</p>
     <h3 style="font-size:24px">${esc(b.cls)} bundle</h3>
     <ul>${b.items.map(x=>`<li><span><a href="#item-${x.id}">${esc(x.title)}</a></span><span>${inr(x.price)}</span></li>`).join('')}</ul>
@@ -271,23 +348,72 @@ SS.views.signin=()=>{
    :`<ol class="steps"><li><div><b>Get verified</b><p class="muted">SwapShelf checks your school email or admission ID.</p></div></li><li><div><b>List with three photos</b><p class="muted">Pick a condition tier. The price lands 40–60% below retail.</p></div></li><li><div><b>Hand over at the booth</b><p class="muted">The buyer pays SwapShelf. After a 48-hour check you get your payout by UPI.</p></div></li></ol>`}</div>
   </section>`;
 };
+SS.regions.seller=()=>{};
+SS.views.seller=()=>{
+  const L=SS.listings().filter(x=>x.sellerId===SS.R.id&&x.sellerId!==STARTER);
+  const any=L[0];
+  if(!loaded) return `<section style="padding-block:36px"><div class="skel" style="height:90px;border-radius:16px"></div></section>`;
+  if(!any) return `<section style="padding-block:40px">${emptyBlock('No seller here','This seller has no listings right now.','<a class="btn" href="#browse">Back to the shelf</a>')}</section>`;
+  const live=L.filter(x=>x.status==='live');
+  return `<a class="back" href="#browse"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Back to the shelf</a>
+  <section class="phead">${SS.avatar(any.sellerName,84)}<div><h1>${esc(any.sellerName)}</h1><p class="muted">${esc(any.sellerCls||'Student')} · ${esc(any.school)}</p><p style="margin-top:8px"><span class="pill st-paid"><i></i>Verified seller</span></p></div></section>
+  <h2 class="sub-h">${live.length?`${live.length} ${live.length===1?'item':'items'} on the shelf`:'Nothing live right now'}</h2>
+  ${live.length?`<div class="grid">${live.map(card).join('')}</div>`:''}`;
+};
+let PTAB='overview';
+function myStats(m){
+  const L=SS.listings(), mineL=L.filter(x=>x.sellerId===m.id), got=L.filter(x=>x.buyerId===m.id&&['handed','paid'].includes(x.status));
+  const done=mineL.filter(x=>['handed','paid'].includes(x.status));
+  return {live:mineL.filter(x=>x.status==='live').length,sold:done.length,earned:mineL.filter(x=>x.status==='paid').reduce((a,x)=>a+SS.payout(x),0),pending:done.filter(x=>x.status==='handed'&&!(x.dispute&&x.dispute.status==='open')).reduce((a,x)=>a+SS.payout(x),0),bought:got.length,saved:got.reduce((a,x)=>a+(x.retail-SS.effPrice(x)),0)};
+}
+function events(m){
+  const ev=[];
+  SS.listings().forEach(x=>{
+    if(x.sellerId===m.id){ ev.push([x.created,`You listed “${x.title}”`]); if(x.reqAt&&x.buyerName) ev.push([x.reqAt,`${x.buyerName} asked for “${x.title}”`]); if(x.paidAt) ev.push([x.paidAt,`Payout of ${inr(SS.payout(x))} released for “${x.title}”`]); else if(x.handedAt) ev.push([x.handedAt,`“${x.title}” was handed over`]) }
+    if(x.buyerId===m.id){ if(x.reqAt) ev.push([x.reqAt,`You reserved “${x.title}”`]); if(x.handedAt) ev.push([x.handedAt,`You collected “${x.title}”`]); if(x.dispute&&x.dispute.at) ev.push([x.dispute.at,`You reported an issue with “${x.title}”`]) }
+  });
+  return ev.filter(e=>e[0]).sort((a,b)=>b[0]-a[0]).slice(0,8);
+}
+function profileBody(){
+  const u=me(); if(!u) return '';
+  if(PTAB==='listings'){
+    const L2=SS.listings().filter(x=>x.sellerId===u.id).sort((a,b)=>b.created-a.created);
+    return L2.length?sellerRows(L2,true)+`<div class="cta"><a class="btn" href="#sell">List another item</a></div>`:emptyBlock('You have not listed anything','List a book, lab coat or calculator from last year.','<a class="btn" href="#sell">Sell something</a>');
+  }
+  if(PTAB==='account'){
+    const accts=SS.remote?[]:[...D.accounts.values()].filter(a=>a.id!==u.id);
+    return `<div class="cols"><form class="panel" id="pform" novalidate>
+     <h2 class="sub-h first" style="margin:0">Your details</h2>
+     <label class="f">First name<input id="pf-name" type="text" value="${esc(u.name)}" autocomplete="given-name"><span class="err" id="e-pf-name"></span></label>
+     <div class="row2"><label class="f">School<select id="pf-school" style="width:100%">${SS.settings().schools.map(x=>`<option${x===u.school?' selected':''}>${esc(x)}</option>`).join('')}</select></label>
+     <label class="f">Grade<select id="pf-cls" style="width:100%">${GR.map(c=>`<option${c===u.cls?' selected':''}>${c}</option>`).join('')}</select></label></div>
+     <label class="f">${SS.remote?'Admission ID':'School email or admission ID'}<input id="pf-id" type="text" value="${esc(u.idValue)}"><span class="hint">Changing this or your school sends you back to verification.</span></label>
+     <label class="f">UPI ID for payouts<input id="pf-upi" type="text" value="${esc(u.upi||'')}" placeholder="name@bank"></label>
+     <div class="acts"><button class="btn" type="submit" id="pf-go">Save changes</button></div></form>
+     <div class="stack"><section class="panel"><h2 class="sub-h first" style="margin:0">Sign in</h2>${SS.remote?`<p class="muted">Signed in as ${esc((SS.session&&SS.session.user.email)||'')}.</p>`:'<p class="muted">This device keeps your account in the browser.</p>'}<button class="btn ghost" data-act="signout">${SS.ic('out',18)}Sign out</button></section>
+     ${accts.length?`<section class="panel"><h2 class="sub-h first" style="margin:0">Other accounts on this device</h2><div class="list">${accts.map(a=>`<div class="lrow" style="grid-template-columns:minmax(0,1fr) auto"><div><h3>${esc(a.name)}</h3><p class="muted small">${esc(a.cls)}</p></div><div class="acts"><button class="btn ghost sm" data-act="switch" data-id="${a.id}">Switch</button></div></div>`).join('')}</div></section>`:''}
+     ${SS.remote?'':'<a class="btn ghost" href="#signin">Add another account</a>'}</div></div>`;
+  }
+  const st=myStats(u), ev=events(u), v=u.verified;
+  return `<div class="cols"><section><h2 class="sub-h first">Recent activity</h2>
+    ${ev.length?`<ol class="feed">${ev.map(e=>`<li><span>${esc(e[1])}</span><time class="muted small">${ago(e[0])}</time></li>`).join('')}</ol>`:emptyBlock('Nothing yet','When you list, reserve or sell something, it shows up here.','<a class="btn" href="#browse">Browse the shelf</a>')}</section>
+   <aside class="stack"><section class="panel"><h2 class="sub-h first" style="margin:0">Your numbers</h2>
+    <dl class="kv"><div><dt>Live listings</dt><dd>${st.live}</dd></div><div><dt>Items sold</dt><dd>${st.sold}</dd></div><div><dt>Paid out</dt><dd>${inr(st.earned)}</dd></div><div><dt>In the 48-hour check</dt><dd>${inr(st.pending)}</dd></div><div><dt>Items bought</dt><dd>${st.bought}</dd></div><div><dt>Saved vs shop price</dt><dd>${inr(st.saved)}</dd></div></dl></section>
+    <section class="panel"><h2 class="sub-h first" style="margin:0">Verification</h2>
+     <p>${v==='verified'?`${SS.ic('check',18)} Verified student or parent at ${esc(u.school)}.`:v==='pending'?`You're waiting for verification. The team is checking your ${esc(u.idType||'details')}, usually at the booth.`:'We could not verify this account. Update your details or see the team at the booth.'}</p>
+     ${v==='verified'?'':'<button class="btn ghost sm" data-act="ptab" data-tab="account">Check your details</button>'}</section></aside></div>`;
+}
+SS.regions.profile=()=>{const b=$('#pbody');if(b&&!(document.activeElement&&b.contains(document.activeElement)&&['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)))b.innerHTML=profileBody()};
 SS.views.profile=()=>{
   const u=me(); if(!u) return SS.views.signin();
-  const accts=SS.remote?[]:[...D.accounts.values()].filter(a=>a.id!==u.id);
-  return `<section style="padding-block:36px 0"><div class="sec-head"><h1>Your account</h1></div>${verifyBanner()}
-  <div class="cols"><form class="panel" id="pform" novalidate>
-   <label class="f">First name<input id="pf-name" type="text" value="${esc(u.name)}" autocomplete="given-name"><span class="err" id="e-pf-name"></span></label>
-   <div class="row2"><label class="f">School<select id="pf-school" style="width:100%">${SS.settings().schools.map(x=>`<option${x===u.school?' selected':''}>${esc(x)}</option>`).join('')}</select></label>
-   <label class="f">Grade<select id="pf-cls" style="width:100%">${GR.map(c=>`<option${c===u.cls?' selected':''}>${c}</option>`).join('')}</select></label></div>
-   <label class="f">School email or admission ID<input id="pf-id" type="text" value="${esc(u.idValue)}"><span class="hint">Changing this sends you back to verification.</span></label>
-   <label class="f">UPI ID for payouts<input id="pf-upi" type="text" value="${esc(u.upi||'')}" placeholder="name@bank"></label>
-   <div class="acts"><button class="btn" type="submit" id="pf-go">Save changes</button><button class="btn ghost" type="button" data-act="signout">Sign out</button></div>
-  </form>
-  <div class="panel"><h3 style="font-size:20px">Status</h3><p>${u.verified==='verified'?'Verified student or parent at '+esc(u.school)+'.':u.verified==='pending'?'Waiting for verification.':'Not verified.'}</p>
-   ${accts.length?`<h3 style="font-size:20px">Other accounts on this device</h3><div class="list">${accts.map(a=>`<div class="lrow" style="grid-template-columns:minmax(0,1fr) auto"><div><h3>${esc(a.name)}</h3><p class="muted small">${esc(a.cls)}</p></div><div class="acts"><button class="btn ghost sm" data-act="switch" data-id="${a.id}">Switch</button></div></div>`).join('')}</div>`:''}
-   ${SS.remote?`<p class="muted small">Signed in as ${esc((SS.session&&SS.session.user.email)||'')}.</p>`:'<a class="btn ghost" href="#signin">Add another account</a>'}</div></div></section>`;
+  const v=u.verified;
+  return `<section class="phead">${SS.avatar(u.name,84)}<div style="min-width:0"><h1>${esc(u.name)}</h1><p class="muted">${u.role==='parent'?'Parent':'Student'} · ${esc(u.cls)} · ${esc(u.school)}</p>
+    <p style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="pill st-${v==='verified'?'paid':v==='pending'?'requested':'rejected'}"><i></i>${v==='verified'?'Verified':v==='pending'?'Verification pending':'Not verified'}</span>${u.created?`<span class="muted small">Member since ${new Date(u.created).toLocaleDateString('en-IN',{month:'short',year:'numeric'})}</span>`:''}</p></div></section>
+  <div class="tabs" role="group" aria-label="Profile sections">${[['overview','Overview'],['listings','Listings'],['account','Account']].map(([k,l])=>`<button class="chip" data-act="ptab" data-tab="${k}" aria-pressed="${PTAB===k}">${l}</button>`).join('')}</div>
+  <div id="pbody">${profileBody()}</div>`;
 };
-
+A_PTAB();
+function A_PTAB(){}
 /* ---------- sell ---------- */
 const PH={book:['Front cover','Index page','Middle pages'],guide:['Front cover','Index page','Middle pages'],note:['Front cover','Inside page','Back cover'],lab:['Front','Back','Pockets and cuffs'],calc:['Front with display on','Battery compartment','Back'],stat:['Whole set','Compass or divider','Case']};
 function tiersHTML(){
@@ -308,7 +434,7 @@ function formVals(){
 }
 function updatePreview(){
   const v=formVals(), p=$('#prev'); if(!p) return;
-  const it={title:v.title||'Your listing title',cat:v.cat,subj:(v.title||'').split(/[ ,]/)[0],hue:HUES[v.cat],cls:v.cls,cond:draft.cond,retail:v.retail,price:v.price,disc:v.disc,photos:draft.photos,sellerName:me().name,sellerCls:me().cls,featured:draft.featured?'on':''};
+  const it={title:v.title||'Your listing title',cat:v.cat,subj:(v.title||'').split(/[ ,]/)[0],hue:SS.hueFor(v.cat,(v.title||'').split(/[ ,]/)[0]),cls:v.cls,cond:draft.cond,retail:v.retail,price:v.price,disc:v.disc,photos:draft.photos,sellerName:me().name,sellerCls:me().cls,featured:draft.featured?'on':''};
   const off=v.retail?SS.offPct(it):v.disc;
   p.innerHTML=`<p class="muted small" style="margin-bottom:8px">Preview, as buyers see it</p><article class="card">${artBox(it,`<span class="badge">${tierPill(it.cond)}${draft.featured?'<span class="pill feat">Featured</span>':''}</span>`)}<div class="cbody"><h3>${esc(it.title)}</h3><p class="muted small">${esc(it.cls)} · ${CATS[it.cat]}</p><p class="price"><b>${v.retail?inr(it.price):'₹–'}</b>${v.retail?`<s>${inr(it.retail)}</s>`:''}<span class="off">${off}% off</span></p><p class="by">Sold by ${esc(it.sellerName)}, ${esc(it.sellerCls)}</p></div></article>`;
   const com=Math.round(it.price*RATES.commission);
@@ -336,7 +462,19 @@ function sellerRows(L2,withSummary){
     if(it.status==='handed') extra=`<p class="small muted" style="margin-top:4px">${windowNote(it)} Payout releases after that.</p>`;
     return `<div class="lrow${it.status==='requested'?' req':''}" data-row="${it.id}">${artBox(it)}<div style="min-width:0"><h3><a href="#item-${it.id}">${esc(it.title)}</a></h3><p class="muted small">${sub}</p>${extra}</div><div class="acts">${a}</div>${panelFor('edit',it.id)}</div>`}).join('')}</div>`;
 }
-SS.regions.sell=()=>{const d=$('#dash');if(d&&me()&&loaded)d.innerHTML=dashHTML();if($('#prev'))updatePreview()};
+let cdTimer=null;
+function tickCooldown(){
+  clearInterval(cdTimer);
+  const upd=()=>{
+    const b=$('#list-go'); if(!b){clearInterval(cdTimer);return}
+    if(b.getAttribute('aria-busy')==='true') return;
+    const l=SS.cooldownLeft();
+    if(l>0){b.disabled=true;b.dataset.cd='1';b.textContent=`You can list another in ${Math.ceil(l/1000)}s`}
+    else if(b.dataset.cd){b.disabled=false;delete b.dataset.cd;b.textContent='List it on the shelf'}
+  };
+  upd(); cdTimer=setInterval(upd,500);
+}
+SS.regions.sell=()=>{const d=$('#dash');if(d&&me()&&loaded)d.innerHTML=dashHTML();if($('#prev'))updatePreview();tickCooldown()};
 SS.views.sell=()=>{
   const m=me(); if(!m) return gate('Create an account to sell','It takes a minute. Buyers only see your first name and grade.');
   if(m.verified!=='verified') return `<section style="padding-block:36px 0"><div class="sec-head"><h1>List something</h1></div>${verifyBanner()}<div class="empty"><h3>Listing opens once you're verified</h3><p class="muted">Every seller and buyer is checked against the school, so families can trust who they are meeting at the booth.</p><a class="btn ghost" href="#profile">Review your account</a></div><div class="sec-head" style="margin-top:44px"><h2>Your listings</h2></div><div id="dash">${loaded?dashHTML():''}</div></section>`;
@@ -344,15 +482,19 @@ SS.views.sell=()=>{
   return `<section style="padding-block:36px 0"><div class="sec-head"><h1>List something</h1></div>
   <p class="muted lede-sm">Selling as ${esc(m.name)}, ${esc(m.cls)} at ${esc(m.school)}. Three photos and a condition tier are required so buyers know exactly what they're getting.</p>
   <div class="cols"><form class="panel" id="sellform" novalidate>
-    <label class="f">What are you selling?<input id="f-title" type="text" placeholder="e.g. Concise Physics, Part 1" autocomplete="off" value="${esc(draft.title)}"><span class="err" id="e-title"></span></label>
+    <section class="fsec"><h3><span class="step">1</span>What are you selling?</h3>
+    <label class="f">Title<input id="f-title" type="text" placeholder="e.g. Concise Physics, Part 1" autocomplete="off" value="${esc(draft.title)}"><span class="err" id="e-title"></span></label>
     <div class="row2"><label class="f">Category<select id="f-cat" style="width:100%">${Object.entries(CATS).map(([k,l])=>`<option value="${k}"${k===draft.cat?' selected':''}>${l}</option>`).join('')}</select></label>
-    <label class="f">Grade it's for<select id="f-cls" style="width:100%">${GR.map(c=>`<option${c===(draft.cls||m.cls)?' selected':''}>${c}</option>`).join('')}</select></label></div>
+    <label class="f">Grade it's for<select id="f-cls" style="width:100%">${GR.map(c=>`<option${c===(draft.cls||m.cls)?' selected':''}>${c}</option>`).join('')}</select></label></div></section>
+    <section class="fsec"><h3><span class="step">2</span>Condition</h3>
     <div id="tiers">${tiersHTML()}</div>
-    <label class="f">Condition details <span class="hint">Optional. Mention anything a buyer should know.</span><textarea id="f-note" maxlength="200" placeholder="e.g. Highlighted in chapters 1 to 4. No torn pages.">${esc(draft.note)}</textarea></label>
+    <label class="f">Details <span class="hint">Optional. Mention anything a buyer should know.</span><textarea id="f-note" maxlength="200" placeholder="e.g. Highlighted in chapters 1 to 4. No torn pages.">${esc(draft.note)}</textarea></label></section>
+    <section class="fsec"><h3><span class="step">3</span>Photos</h3>
+    <div><p class="muted small" style="margin-bottom:8px">All three are required. Buyers rely on them.</p><div id="photos">${photosHTML()}</div><span class="err" id="e-photos"></span></div></section>
+    <section class="fsec"><h3><span class="step">4</span>Price and payout</h3>
     <label class="f">Original price in shops (₹)<input id="f-retail" type="number" inputmode="numeric" min="20" max="10000" placeholder="e.g. 520" value="${esc(draft.retail)}"><span class="err" id="e-retail"></span></label>
-    <div><b id="ph-h">Photos</b><p class="muted small" style="margin-bottom:8px">All three are required.</p><div id="photos">${photosHTML()}</div><span class="err" id="e-photos"></span></div>
-    ${needUpi?`<label class="f">UPI ID for your payout<input id="f-upi" type="text" placeholder="name@bank" autocomplete="off" value="${esc(draft.upi)}"><span class="err" id="e-upi"></span></label>`:`<p class="muted small">Payout goes to ${esc(m.upi)}. Change it on your <a href="#profile">account</a>.</p>`}
-    <label class="check"><input id="f-feat" type="checkbox"${draft.featured?' checked':''}><span>Feature on top of the shelf for ${inr(RATES.featured)} <span class="hint">Paid at the booth. Early-bird sellers can get this free from the team.</span></span></label>
+    ${needUpi?`<label class="f">UPI ID for your payout<input id="f-upi" type="text" placeholder="name@bank" autocomplete="off" value="${esc(draft.upi)}"><span class="err" id="e-upi"></span></label>`:`<p class="muted small">Payout goes to ${esc(m.upi)}. Change it on your <a href="#profile">profile</a>.</p>`}
+    <label class="check"><input id="f-feat" type="checkbox"${draft.featured?' checked':''}><span>Feature on top of the shelf for ${inr(RATES.featured)} <span class="hint">Paid at the booth. Early-bird sellers can get this free from the team.</span></span></label></section>
     <button class="btn" type="submit" id="list-go">List it on the shelf</button>
    </form>
    <aside class="sticky" style="display:grid;gap:16px"><div id="prev"></div><div class="panel" id="payout"></div></aside></div>
@@ -460,7 +602,7 @@ A['send-req']=async(t)=>{
   const c=SS.OPEN; if(!c||c.kind!=='reserve')return;
   const auto=c.ids.every(i=>D.listings.get(i)?.sellerId===STARTER), slot=c.slot;
   await SS.withBusy(t,{busy:'Sending…',done:'Sent'},()=>requestItems(c.ids,slot,c.note.trim(),c.key));
-  SS.OPEN=null; TAB='buying'; SS.paint();
+  SS.OPEN=null; TAB='buying'; SS.justReserved=c.ids[0]; setTimeout(()=>{SS.justReserved=null},1200); SS.paint();
   SS.toast(auto?`Confirmed for ${slot}. Pay at the booth when you collect.`:'Request sent. The seller will confirm.',{action:{label:'View',fn:()=>SS.go('me')}});
 };
 A['ip-close']=()=>SS.closePanel();
@@ -492,6 +634,8 @@ A.wish=(t)=>{
   $$(`[data-act="wish"][data-id="${id}"]`).forEach(b=>{b.setAttribute('aria-pressed',on);if(b.classList.contains('btn'))b.textContent=on?'Saved':'Save for later'});
   if(SS.R.name==='me'&&TAB==='saved')$('#body').innerHTML=meBody();
 };
+A.ptab=(t)=>{PTAB=t.dataset.tab;$$('.tabs .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.tab===PTAB));$('#pbody').innerHTML=profileBody()};
+A.thumb=(t)=>{SS._pidx=SS._pidx||{};SS._pidx[t.dataset.id]=+t.dataset.i;SS.regions.item()};
 A.tab=(t)=>{TAB=t.dataset.tab;$$('.tabs .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.tab===TAB));$('#body').innerHTML=meBody()};
 A.cat=(t)=>{F.cat=t.dataset.cat;$$('.chip[data-cat]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.cat===F.cat));SS.regions.browse()};
 A.clear=()=>{F={q:'',cat:'all',cond:'all',sort:'new'};SS.render()};
@@ -599,6 +743,8 @@ function bookCheck(v,m){
 }
 FM.sellform=async()=>{
   const m=me(); if(!SS.verifiedMe()){SS.toast('Your account needs to be verified before you can list.',{err:true});return}
+  const left=SS.cooldownLeft(); if(left>0) throw new Error(`Please wait ${Math.ceil(left/1000)} seconds before listing another item.`);
+  if(SS.todayCount()>=SS.limits().perDay) throw new Error(`You've reached today's limit of ${SS.limits().perDay} listings. Try again tomorrow.`);
   const v=formVals(); let bad=null;
   if(v.title.length<4){$('#f-title').setAttribute('aria-invalid','true');$('#e-title').textContent='Add a title so buyers can find it.';bad=bad||$('#f-title')}
   if(!(v.retail>=20&&v.retail<=10000)){$('#f-retail').setAttribute('aria-invalid','true');$('#e-retail').textContent='Enter the shop price between ₹20 and ₹10,000.';bad=bad||$('#f-retail')}
@@ -606,11 +752,11 @@ FM.sellform=async()=>{
   let upi=m.upi; if(!upi){upi=($('#f-upi')?.value||'').trim();if(!/^[\w.\-]{2,}@[\w]{2,}$/.test(upi)){$('#f-upi').setAttribute('aria-invalid','true');$('#e-upi').textContent='Enter a UPI ID like name@bank so we can pay you.';bad=bad||$('#f-upi')}}
   if(bad){bad.focus();return}
   const id='u'+rid(), reasons=bookCheck(v,m);
-  const doc={title:v.title,cat:v.cat,subj:v.title.split(/[ ,]/)[0],hue:HUES[v.cat],cls:v.cls,cond:draft.cond,retail:v.retail,disc:v.disc,price:v.price,note:v.note||'',photos:draft.photos.slice(),sellerId:m.id,sellerName:m.name,sellerCls:m.cls,school:m.school,status:reasons.length?'review':'live',reviewReasons:reasons,featured:draft.featured?'requested':'',created:Date.now()};
+  const doc={title:v.title,cat:v.cat,subj:v.title.split(/[ ,]/)[0],hue:SS.hueFor(v.cat,v.title.split(/[ ,]/)[0]),cls:v.cls,cond:draft.cond,retail:v.retail,disc:v.disc,price:v.price,note:v.note||'',photos:draft.photos.slice(),sellerId:m.id,sellerName:m.name,sellerCls:m.cls,school:m.school,status:reasons.length?'review':'live',reviewReasons:reasons,featured:draft.featured?'requested':'',created:Date.now()};
   await SS.withBusy($('#list-go'),{busy:'Listing…',done:'Listed'},async()=>{await sleep(400);if(SS.remote)doc.photos=await Promise.all(doc.photos.map(SS.uploadPhoto));if(!m.upi)await SS.patch('accounts',m.id,{upi});await SS.write('listings',id,doc)});
   draft={cat:'book',cond:'hl',disc:null,photos:[null,null,null],title:'',cls:null,note:'',retail:'',featured:false,upi:''}; SS.render();
   document.querySelector('[data-row="'+id+'"]')?.classList.add('new-in');
-  SS.toast(reasons.length?'Listed, but it needs a quick check by the SwapShelf team before it goes live.':`Listed. Buyers at ${m.school} can see it now.`,{action:{label:'View',fn:()=>SS.go('item-'+id)}});
+  SS.toast(reasons.length?'Listed, but it needs a quick check by the SwapShelf team before it goes live.':`Listed${SS.remote?' and saved to the shared shelf':''}. Buyers at ${m.school} can see it now.`,{action:{label:'View',fn:()=>SS.go('item-'+id)}});
 };
 FM.survey=async()=>{
   let bad=null; const g=n=>(document.querySelector(`input[name="${n}"]:checked`)||{}).value;

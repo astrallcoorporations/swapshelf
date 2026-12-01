@@ -23,9 +23,19 @@ const sb=SS.sb=SS.remote?window.supabase.createClient(CFG.supabaseUrl,CFG.supaba
 SS.session=null; SS.adminFlag=false; SS.loadError=null;
 
 /* ---------- business rules (from the Ironclad blueprint) ---------- */
-SS.RATES={commission:0.15,bundleFee:40,featured:99,inspectHours:48,minPhotos:3};
+SS.RATES={commission:0.15,bundleFee:40,featured:99,inspectHours:48,minPhotos:3,listCooldownSec:60,listMaxPerDay:20};
 SS.CATS={book:'Textbooks',guide:'Exam guides',note:'Notebooks',lab:'Lab coats',calc:'Calculators',stat:'Geometry and drawing'};
-SS.HUES={book:215,guide:340,note:100,lab:190,calc:260,stat:35};
+SS.HUES={book:215,guide:340,note:100,lab:190,calc:260,stat:200};
+/* Every subject gets its own colour, so a shelf reads like a real shelf. No browns or tans. */
+const SUBJECT_HUE={PHYSICS:218,MATHS:352,MATH:352,CHEM:272,CHEMISTRY:272,BIO:146,BIOLOGY:146,SCIENCE:188,ENGLISH:322,SOCIAL:8,ATLAS:172,LAB:158,GEOM:205,DRAW:205,GRAPH:238,RULED:128,HINDI:300,HISTORY:12,GEOGRAPHY:170,CIVICS:240,ECONOMICS:200,COMPUTER:230};
+const PALETTE=[352,218,272,146,188,322,8,172,238,128,300,205];
+SS.hueFor=(cat,subj)=>{
+  const k=String(subj||'').toUpperCase().trim();
+  if(SUBJECT_HUE[k]!==undefined) return SUBJECT_HUE[k];
+  if(cat==='lab') return 190; if(cat==='calc') return 262;
+  const h=[...(k||'x')].reduce((a,c)=>a+c.charCodeAt(0),0);
+  return PALETTE[h%PALETTE.length];
+};
 SS.TIERS={
   new:{label:'Like New',disc:[40,40],cats:['book','guide','note'],desc:'Pristine cover and spine, no pen or pencil marks, no torn or dog-eared pages, access codes intact.'},
   hl:{label:'Lightly Highlighted',disc:[50,50],cats:['book','guide','note'],desc:'Clean binding with minor, neat highlighter or faint pencil notes. Fully legible, no water damage.'},
@@ -53,7 +63,7 @@ const KEY='swapshelf.v3', COLLS=['accounts','listings','wanted','surveys'];
 const D=SS.D={}; COLLS.forEach(c=>D[c]=new Map());
 const SCHOOL0='Chettinad Sarvalokaa International School';
 function defaults(){return {v:3,uid:null,theme:null,school:SCHOOL0,wish:[],
-  settings:{schools:[SCHOOL0],domains:{},booklists:{},pinHash:null,sampleOn:true,
+  settings:{schools:[SCHOOL0],domains:{},booklists:{},pinHash:null,sampleOn:true,listCooldownSec:60,listMaxPerDay:20,
     model:{fixed:3000,varCost:15,aov:1010,handling:10,orders:[40,100,200]}},
   data:{accounts:[],listings:null,wanted:[],surveys:[]}}}
 let DB=SS.remote?null:store.get(KEY,null); if(!DB||DB.v!==3) DB=defaults();
@@ -62,7 +72,7 @@ if(SS.remote){const p=store.get(PREFS,{});DB.theme=p.theme||null;DB.wish=p.wish|
 SS.DB=DB;
 function mk(i,title,cat,subj,grade,cond,retail,disc){
   const d=disc||SS.TIERS[cond].disc[0];
-  return {id:'s'+i,title,cat,subj,hue:SS.HUES[cat],cls:grade,cond,retail,disc:d,price:SS.priceFor(retail,d),
+  return {id:'s'+i,title,cat,subj,hue:SS.hueFor(cat,subj),cls:grade,cond,retail,disc:d,price:SS.priceFor(retail,d),
     note:SS.TIERS[cond].desc,sellerId:SS.STARTER,sellerName:'SwapShelf',sellerCls:'',school:SCHOOL0,status:'live',sample:true,created:Date.now()-i*3600e3};
 }
 SS.sampleStock=()=>[
@@ -84,7 +94,8 @@ SS.sampleStock=()=>[
   mk(16,'Mathematics, Part 1','book','MATHS','Grade 12','hl',520)
 ];
 if(!SS.remote){COLLS.forEach(c=>{const rows=DB.data[c]; if(rows) rows.forEach(x=>D[c].set(x.id,x))});
-if(DB.data.listings===null) SS.sampleStock().forEach(x=>D.listings.set(x.id,x))}
+if(DB.data.listings===null) SS.sampleStock().forEach(x=>D.listings.set(x.id,x));
+D.listings.forEach(x=>{if(x.sample)x.hue=SS.hueFor(x.cat,x.subj)})}
 SS.persist=()=>{
   if(SS.remote) return store.set(PREFS,{theme:DB.theme,wish:DB.wish,school:DB.school});
   DB.data={};COLLS.forEach(c=>DB.data[c]=[...D[c].values()]);return store.set(KEY,DB)};
@@ -94,6 +105,10 @@ SS.uid=()=>SS.remote?(SS.session&&SS.session.user.id)||null:DB.uid;
 SS.me=()=>{const u=SS.uid();return u?D.accounts.get(u)||null:null};
 SS.setUid=id=>{DB.uid=id;SS.persist()};
 SS.listings=()=>[...D.listings.values()];
+/* Anti-spam: one new listing per cooldown, and a daily cap. Also enforced by a database trigger. */
+SS.limits=()=>({cool:DB.settings.listCooldownSec??SS.RATES.listCooldownSec,perDay:DB.settings.listMaxPerDay??SS.RATES.listMaxPerDay});
+SS.cooldownLeft=()=>{const u=SS.uid();if(!u)return 0;const mine=[...D.listings.values()].filter(x=>x.sellerId===u&&x.created);const last=mine.reduce((a,x)=>Math.max(a,x.created),0);return Math.max(0,SS.limits().cool*1000-(Date.now()-last))};
+SS.todayCount=()=>{const u=SS.uid();return [...D.listings.values()].filter(x=>x.sellerId===u&&Date.now()-(x.created||0)<864e5).length};
 SS.school=()=>{const s=DB.settings.schools; return s.includes(DB.school)?DB.school:s[0]};
 SS.setSchool=s=>{DB.school=s;SS.persist()};
 SS.wish=()=>DB.wish||(DB.wish=[]);
@@ -142,18 +157,23 @@ SS.load=async function(){
     const r=await Promise.all(q);
     const bad=r.find(x=>x.error); if(bad) throw bad.error;
     fill('listings',r[0].data); fill('wanted',r[1].data);
-    (r[2].data||[]).forEach(x=>{const st=DB.settings;if(x.id==='public'){if(x.data.schools&&x.data.schools.length)st.schools=x.data.schools;st.booklists=x.data.booklists||{}}if(x.id==='admin'){st.domains=x.data.domains||{};if(x.data.model)st.model=x.data.model}});
+    (r[2].data||[]).forEach(x=>{const st=DB.settings;if(x.id==='public'){if(x.data.schools&&x.data.schools.length)st.schools=x.data.schools;st.booklists=x.data.booklists||{};st.listCooldownSec=x.data.listCooldownSec??60;st.listMaxPerDay=x.data.listMaxPerDay??20}if(x.id==='admin'){st.domains=x.data.domains||{};if(x.data.model)st.model=x.data.model}});
     if(uid){SS.adminFlag=!!(r[3].data&&r[3].data.length);fill('accounts',r[4].data)}else{SS.adminFlag=false;D.accounts.clear()}
     if(SS.adminFlag){const sv=await sb.from('surveys').select('id,data');if(!sv.error)fill('surveys',sv.data)}
     SS.loadError=null;
   }catch(e){SS.loadError=e;}
   SS.onData();
 };
+let teamTried=null;
+SS.claimTeam=async function(){
+  const u=SS.uid(); if(!SS.remote||!u||SS.adminFlag||teamTried===u) return; teamTried=u;
+  try{const {data}=await sb.rpc('claim_team'); if(data) await SS.load()}catch(e){}
+};
 SS.init=async function(){
   if(!SS.remote) return;
   const {data}=await sb.auth.getSession(); SS.session=data.session||null;
-  sb.auth.onAuthStateChange((ev,sess)=>{const had=SS.session&&SS.session.user.id;SS.session=sess||null;if((sess&&sess.user.id)!==had){SS.load().then(()=>SS.render&&SS.render())}});
-  await SS.load();
+  sb.auth.onAuthStateChange((ev,sess)=>{const had=SS.session&&SS.session.user.id;SS.session=sess||null;if((sess&&sess.user.id)!==had){SS.load().then(()=>SS.claimTeam()).then(()=>SS.render&&SS.render())}});
+  await SS.load(); await SS.claimTeam();
   setInterval(()=>{if(!document.hidden&&!SS.OPEN)SS.load()},12000);
 };
 SS.auth={
@@ -177,7 +197,7 @@ SS.saveSettings=function(){
   clearTimeout(sTimer);
   sTimer=setTimeout(async()=>{
     const st=DB.settings;
-    const a=await sb.from('settings').update({data:{schools:st.schools,booklists:st.booklists}}).eq('id','public');
+    const a=await sb.from('settings').update({data:{schools:st.schools,booklists:st.booklists,listCooldownSec:st.listCooldownSec,listMaxPerDay:st.listMaxPerDay}}).eq('id','public');
     const b=await sb.from('settings').update({data:{domains:st.domains,model:st.model}}).eq('id','admin');
     if(a.error||b.error) SS.toast('Could not save settings. Check that you are signed in as an admin.',{err:true});
   },500);

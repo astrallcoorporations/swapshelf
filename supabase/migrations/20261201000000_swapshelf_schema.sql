@@ -96,7 +96,13 @@ create or replace function public.accounts_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare v text; em text; prov text; conf boolean; dom text;
 begin
-  if public.is_admin() then return new; end if;
+  if public.is_admin() then
+    if tg_op = 'INSERT' then
+      select u.email, u.raw_app_meta_data ->> 'provider' into em, prov from auth.users u where u.id = auth.uid();
+      new.data := new.data || jsonb_build_object('verified', coalesce(new.data ->> 'verified', 'verified'), 'email', em, 'provider', prov);
+    end if;
+    return new;
+  end if;
   if tg_op = 'INSERT' then
     v := 'pending';
     select u.email, u.raw_app_meta_data ->> 'provider', (u.email_confirmed_at is not null)
@@ -138,6 +144,29 @@ create policy listings_update on public.listings for update to authenticated
 create policy listings_delete on public.listings for delete to authenticated
   using (public.is_admin()
          or (seller_id = auth.uid()::text and status in ('live', 'review', 'rejected')));
+
+-- Anti-spam: one new listing per cooldown window, plus a daily cap. Both live in settings.public
+-- (listCooldownSec, listMaxPerDay) so the team can change them without touching code.
+create or replace function public.listings_rate_limit() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare cool int := 60; per_day int := 20; last_at timestamptz; n int; who text := new.data ->> 'sellerId';
+begin
+  -- Admins, the SQL editor and the service role (no signed-in user), and SwapShelf's own stock are exempt.
+  if auth.uid() is null or public.is_admin() or who = 'swapshelf' then return new; end if;
+  select coalesce((s.data ->> 'listCooldownSec')::int, 60), coalesce((s.data ->> 'listMaxPerDay')::int, 20)
+    into cool, per_day from public.settings s where s.id = 'public';
+  cool := coalesce(cool, 60); per_day := coalesce(per_day, 20);
+  select max(created_at) into last_at from public.listings where seller_id = who;
+  if last_at is not null and now() - last_at < make_interval(secs => cool) then
+    raise exception 'Please wait % seconds before listing another item.',
+      ceil(extract(epoch from (last_at + make_interval(secs => cool) - now())))::int;
+  end if;
+  select count(*) into n from public.listings where seller_id = who and created_at > now() - interval '1 day';
+  if n >= per_day then raise exception 'You have reached today''s limit of % listings.', per_day; end if;
+  return new;
+end $$;
+create trigger listings_rate_limit_trg before insert on public.listings
+  for each row execute function public.listings_rate_limit();
 
 create or replace function public.listings_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -275,6 +304,6 @@ grant select, insert, update, delete on public.settings to authenticated;
 grant select on public.admins to authenticated;
 
 insert into public.settings (id, data) values
-  ('public', '{"schools":["Chettinad Sarvalokaa International School"],"booklists":{}}'::jsonb),
+  ('public', '{"schools":["Chettinad Sarvalokaa International School"],"booklists":{},"listCooldownSec":60,"listMaxPerDay":20}'::jsonb),
   ('admin',  '{"domains":{},"model":{"fixed":3000,"varCost":15,"aov":1010,"handling":10,"orders":[40,100,200]}}'::jsonb)
 on conflict (id) do nothing;

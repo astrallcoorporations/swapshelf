@@ -10,6 +10,8 @@ Without it the site still runs, but each browser keeps its own shelf.
 2. **Run the schema.** In the SQL editor, run these in order:
    - `migrations/20261201000000_swapshelf_schema.sql`
    - `migrations/20261201000100_swapshelf_storage.sql`
+   - `migrations/20261201000200_team_emails.sql`
+   - `team.sql` (your team's Google emails become admins automatically)
    - `seed.sql` (optional sample stock)
 3. **Make an admin code.** Pick a long random code, then run this once (replace `YOUR-CODE`):
    ```sql
@@ -46,6 +48,7 @@ Without it the site still runs, but each browser keeps its own shelf.
   featured boosts and dispute outcomes are admin-only.
 - A new account is always created as `pending`. Only an admin, or a Google-verified school email,
   can make it `verified`.
+- Listing is rate-limited: one new listing per cooldown window (default 60 seconds) and a daily cap (default 20), set in `settings.public`. Admins, the SQL editor and SwapShelf's own stock are exempt.
 - Photos upload to a public bucket, and each user can only write inside their own folder.
 
 ## Tests

@@ -16,9 +16,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body data-mode="site">
 <a class="skip" href="#app">Skip to content</a>
-<header class="top"><div class="wrap bar">
+<header class="top site-only"><div class="wrap bar">
   <a class="logo" href="#browse" aria-label="SwapShelf home">
     <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="5" width="7" height="22" rx="1.5" fill="currentColor"/><rect x="12" y="9" width="7" height="18" rx="1.5" fill="var(--mark)" stroke="currentColor" stroke-width="2"/><rect x="21" y="4" width="8" height="23" rx="1.5" fill="currentColor" transform="rotate(8 25 15)"/></svg>
     SwapShelf
@@ -27,12 +27,18 @@
   <div class="bar-r" id="who"></div>
 </div></header>
 
-<main class="wrap" id="app" tabindex="-1"></main>
-
-<footer class="wrap">
-  <span>SwapShelf, a student venture by team Ironclad. Built for The Business Grand Prix 2026–27.</span>
-  <span class="foot-links"><a href="#survey">Take the survey</a><a href="#how">How it works</a><a href="#admin">Team console</a></span>
-</footer>
+<div class="shell">
+  <aside class="side app-only" id="side"></aside>
+  <div class="col">
+    <div class="mbar app-only" id="mbar"></div>
+    <main class="wrap" id="app" tabindex="-1"></main>
+    <footer class="wrap">
+      <span>SwapShelf, a student venture by team Ironclad. Built for The Business Grand Prix 2026–27.</span>
+      <span class="foot-links"><a href="#survey">Take the survey</a><a href="#how">How it works</a><a href="#admin">Team console</a></span>
+    </footer>
+  </div>
+</div>
+<nav class="tabbar app-only" id="tabbar" aria-label="Main"></nav>
 <div id="toasts" aria-live="polite" role="status"></div>
 <noscript><p style="padding:24px;font-family:sans-serif">SwapShelf needs JavaScript to show the shelf.</p></noscript>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>

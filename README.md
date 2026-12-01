@@ -29,9 +29,14 @@ Open http://localhost:8000, or open `index.html` directly, or drop the folder on
 | Grade bundle handling fee | ₹40, shared by the sellers in the bundle | `SS.RATES` |
 | Featured boost | ₹99, early-bird sellers free | `SS.RATES` |
 | Photos | 3 required per listing | `SS.RATES.minPhotos` |
+| Upload cooldown | One new listing per 60 seconds, 20 a day. Enforced in the database too; editable in the console's Setup tab | `SS.RATES`, `listings_rate_limit` trigger |
 | Inspection window | 48 hours after handover, then payout | `SS.RATES.inspectHours` |
 | Verification | School email or admission ID, checked by the team (or auto-verified by school email domain) | Team console, People and Setup |
 | Booklist check | Books and guides not on the school's grade booklist go to review | Team console, Setup |
+
+## Screenshots
+
+Twelve ready-to-share screenshots (desktop, dark mode and phone) are in [`screenshots/`](screenshots/).
 
 ## Pages
 

@@ -60,6 +60,16 @@ select t.check('seller can edit own price within range', t.n($$update public.lis
 select t.check('seller cannot set price above retail', t.n($$update public.listings set data = data || '{"price":900}' where id='l1'$$)<=0);
 select t.check('seller cannot grant themselves featured', t.n($$update public.listings set data = data || '{"featured":"on"}' where id='l1'$$)<=0);
 select t.check('seller cannot change the title', t.n($$update public.listings set data = data || '{"title":"Hacked"}' where id='l1'$$)<=0);
+-- cooldown: a second listing straight after the first is refused
+select t.check('a second listing straight away is refused (cooldown)', t.n($$insert into public.listings(id,data) values ('l9','{"title":"Two","cat":"book","cond":"hl","retail":300,"disc":50,"price":150,"cls":"Grade 9","school":"s","sellerId":"$$||:'S'||$$","sellerName":"Meera","status":"live","created":3}')$$)<=0);
+reset role; update public.listings set created_at = now() - interval '2 minutes' where id = 'l1'; set role authenticated; select set_config('request.jwt.claim.sub', :'S', false);
+select t.check('after the cooldown, listing works again', t.n($$insert into public.listings(id,data) values ('l9','{"title":"Two","cat":"book","cond":"hl","retail":300,"disc":50,"price":150,"cls":"Grade 9","school":"s","sellerId":"$$||:'S'||$$","sellerName":"Meera","status":"live","created":3}')$$)=1);
+reset role; update public.listings set created_at = now() - interval '2 minutes' where id = 'l9';
+update public.settings set data = data || '{"listMaxPerDay":2}' where id = 'public';
+set role authenticated; select set_config('request.jwt.claim.sub', :'S', false);
+select t.check('the daily cap stops a third listing', t.n($$insert into public.listings(id,data) values ('l10','{"title":"Three","cat":"book","cond":"hl","retail":300,"disc":50,"price":150,"cls":"Grade 9","school":"s","sellerId":"$$||:'S'||$$","status":"live","created":4}')$$)<=0);
+reset role; update public.settings set data = data || '{"listMaxPerDay":20}' where id = 'public'; delete from public.listings where id in ('l9','l10');
+set role authenticated;
 select set_config('request.jwt.claim.sub', :'X', false);
 select t.check('stranger cannot touch a live listing', t.n($$update public.listings set data = data || '{"price":1}' where id='l1'$$)<=0);
 select t.check('stranger cannot reserve (unverified)', t.n($$update public.listings set data = data || '{"status":"requested","buyerId":"$$||:'X'||$$"}' where id='l1'$$)<=0);
@@ -135,4 +145,26 @@ select t.check('claims run out', public.claim_admin('good-code')=false);
 set role anon; select set_config('request.jwt.claim.sub', '', false);
 select t.check('anonymous cannot call claim_admin', t.n($$select public.claim_admin('good-code')$$)=-1);
 select t.check('anonymous cannot grant admin', t.n($$select public.grant_admin('00000000-0000-0000-0000-0000000000b0')$$)=-1);
+reset role;
+
+-- ===== team emails
+reset role;
+insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values
+ ('00000000-0000-0000-0000-0000000000f1','team1@gmail.com',now(),'{"provider":"google"}'),
+ ('00000000-0000-0000-0000-0000000000f2','team1@gmail.com',now(),'{"provider":"email"}'),
+ ('00000000-0000-0000-0000-0000000000f3','random@gmail.com',now(),'{"provider":"google"}');
+insert into public.team_emails values ('Team1@Gmail.com');
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000f3', false);
+select t.check('a random Google account is not a team member', public.claim_team()=false);
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000f2', false);
+select t.check('a password sign-up with a team email is NOT a team member', public.claim_team()=false);
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000f1', false);
+select t.check('a Google account on the team list becomes admin', public.claim_team()=true);
+select t.check('...and is_admin is now true', public.is_admin());
+select t.n($$insert into public.accounts(id,data) values ('00000000-0000-0000-0000-0000000000f1','{"name":"Team","school":"s","idValue":"x"}')$$);
+reset role;
+select t.check('a team admin''s own profile starts verified', (select data->>'verified' from accounts where id='00000000-0000-0000-0000-0000000000f1')='verified');
+set role anon; select set_config('request.jwt.claim.sub','', false);
+select t.check('anonymous cannot call claim_team', t.n($$select public.claim_team()$$)=-1);
+select t.check('nobody can read the team email list', t.cnt($$select 1 from public.team_emails$$)<=0);
 reset role;
