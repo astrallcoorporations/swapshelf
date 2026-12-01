@@ -133,8 +133,13 @@ function pulseText(){
 }
 function spinesHTML(list){
   return list.map((it,i)=>{
+    const hv=[...String(it.id)].reduce((a,c)=>a+c.charCodeAt(0),0);
     const w=40+Math.min(32,Math.round(it.title.length*1.3)), ht=150+Math.min(96,Math.round(it.retail/11));
-    return `<a class="spine-wrap" href="#item-${it.id}" style="--ht:${ht}px;--i:${i}" aria-label="${esc(it.title)}, ${inr(it.price)}, ${TIERS[it.cond].label}"><span class="spine" style="--h:${it.hue||HUES[it.cat]||200};--w:${w}px;--tc:var(--t-${it.cond})"><span class="sp-band"></span><span class="sp-title">${esc(it.title)}</span><span class="sp-cls">${esc(it.cls.replace('Grade ','GR '))}</span></span></a>`;
+    const tilt=(((hv*7)%15)-7)+'deg', j=hv%5;
+    return `<a class="spine-wrap" href="#item-${it.id}" style="--ht:${ht}px;--i:${i};--j:${j};--tilt:${tilt}" aria-label="${esc(it.title)}, ${inr(it.price)}, ${TIERS[it.cond].label}"><span class="book" style="--h:${it.hue||HUES[it.cat]||200};--w:${w}px;--tc:var(--t-${it.cond})">
+      <span class="face f-spine"><span class="sp-band"></span><span class="sp-title">${esc(it.title)}</span><span class="sp-cls">${esc(it.cls.replace('Grade ','GR '))}</span></span>
+      <span class="face f-cover"><span><span class="cv-band"></span><span class="cv-title">${esc(it.title)}</span></span><span class="cv-foot"><span>${esc(it.cls.replace('Grade ','GRADE '))}</span><b>${inr(it.price)}</b></span></span>
+      <span class="face f-top"></span></span></a>`;
   }).join('');
 }
 function shelfStrip(n,hero){
